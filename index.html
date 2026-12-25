@@ -184,7 +184,7 @@ const hw = u => (21.5 + Math.max(0, u) / pos(FRETS) * 6.5) * 1.15 * wide();
 const strA = (s, u) => (-1 + 2 * s / (NS - 1)) * (hw(u) - 3.8);
 const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
 // tuner posts in a line on the bass side; the lowest string's tuner is nearest the nut, so the strings fan out without crossing
-const pegU = i => -50 - i * Math.min(23, 132 / Math.max(1, NS - 1));
+const pegU = i => -50 - i * Math.min(21, 108 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1, colors:'string'};
@@ -544,7 +544,7 @@ function loadScore(score, file) {
 }
 
 function selectTrack(k) {
-  if (song.ti !== k) { const old = song.tracks[song.ti]; song.score.tracks[old.index].playbackInfo.program = old.program; }
+  if (song.ti !== k) setProgram(song.tracks[song.ti].index, null);
   if (api && apiPlaying) api.stop();
   song.ti = k; $('#track').value = k;
   const tr = song.tracks[k], staff = tr.staff;
@@ -907,9 +907,16 @@ function applyRange() {
   api.isLooping = true;
 }
 // the sound of the track being practised: the file's own instrument, or a guitar tone picked here
+// Guitar Pro files switch instruments with automations on their beats, which win over the track's program,
+// so both are rewritten (and the file's values kept to put back).
+function setProgram(ti, prog) {
+  const t = song.score.tracks[ti], tr = song.tracks.find(x => x.index === ti);
+  t.playbackInfo.program = prog ?? tr.program;
+  for (const sf of t.staves) for (const bar of sf.bars) for (const v of bar.voices) for (const b of v.beats)
+    for (const a of b.automations || []) if (a.type === 2) { a.orig ??= a.value; a.value = prog ?? a.orig; }
+}
 function applySongTone(reload) {
-  const tr = song.tracks[song.ti];
-  song.score.tracks[tr.index].playbackInfo.program = st.songTone === 'file' || !TONES[st.songTone] ? tr.program : TONES[st.songTone].prog;
+  setProgram(song.tracks[song.ti].index, st.songTone === 'file' || !TONES[st.songTone] ? null : TONES[st.songTone].prog);
   if (reload && usingApi()) api.loadMidiForScore();
 }
 const now = () => performance.now() / 1000;
@@ -982,7 +989,6 @@ function seg(u0, a0, u1, a1, z = 0) {
   g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); return true;
 }
 // headstock outline through these points (u, a in mm; a < 0 is the bass side, where the tuners sit), smoothed with a Catmull-Rom curve
-const HEAD_CTRL = [[0, 24.7], [-26, 26.5], [-72, 17], [-140, 11.5], [-186, 8.5], [-203, -4], [-200, -25], [-178, -33.5], [-60, -34], [-24, -28.5], [0, -24.7]];
 function smooth(pts, n = 8) {
   const out = [];
   for (let i = 0; i < pts.length - 1; i++) {
@@ -995,9 +1001,15 @@ function smooth(pts, n = 8) {
   out.push(pts.at(-1));
   return out;
 }
-const HEAD = smooth(HEAD_CTRL);
+// a pointed blade: the treble edge sweeps across to a sharp tip, the tuners line the straight bass edge
+const HEAD = [
+  ...smooth([[0, 24.7], [-14, 29.5], [-40, 27]], 6),
+  [-238, -51], [-214, -46.5],
+  ...smooth([[-204, -43], [-150, -40], [-80, -39], [-36, -36], [-14, -29], [0, -24.7]], 6),
+];
+const HEAD_STRIPE = [[-50, 20], [-205, -40]];
 const TRUSS = smooth([[-6, 3.2], [-16, 4.2], [-30, 6.5], [-36, 0], [-30, -6.5], [-16, -4.2], [-6, -3.2]], 5);
-const POST_A = -23.5;
+const POST_A = -31.5;
 
 const ACC = '#1fcfb2', ACC_HI = '#6ff8e0';
 // rosewood grain, drawn once and laid on the flat views
@@ -1045,9 +1057,9 @@ function draw(t) {
   hg.addColorStop(0, '#30343b'); hg.addColorStop(0.45, '#0b0c0f'); hg.addColorStop(1, '#1d2025');
   // tuner keys stick out past the bass-side edge
   for (let i = 0; i < NS; i++) {
-    const sh = [P(pegU(i), postA), P(pegU(i), -40 * wd)]; if (sh.some(x => !x)) continue;
+    const sh = [P(pegU(i), postA), P(pegU(i), -44 * wd)]; if (sh.some(x => !x)) continue;
     g.strokeStyle = '#8d939b'; g.lineWidth = Math.max(2, 2.2 * sh[1][2]); g.beginPath(); g.moveTo(sh[0][0], sh[0][1]); g.lineTo(sh[1][0], sh[1][1]); g.stroke();
-    const kp = P(pegU(i), -42.5 * wd), r = 4.6 * kp[2];
+    const kp = P(pegU(i), -47 * wd), r = 4.6 * kp[2];
     g.fillStyle = chrome(kp, r); g.beginPath(); g.ellipse(kp[0], kp[1], r, r * 0.72, cam.th, 0, 7); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke();
   }
@@ -1058,6 +1070,8 @@ function draw(t) {
   const sheen = g.createLinearGradient(0, 0, W, 0);
   sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.5, 'rgba(255,255,255,.07)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = sheen; poly(head); g.fill();
+  // a chrome pinstripe along the blade edge
+  if (seg(HEAD_STRIPE[0][0], HEAD_STRIPE[0][1] * wd, HEAD_STRIPE[1][0], HEAD_STRIPE[1][1] * wd)) { g.strokeStyle = 'rgba(210,216,224,.55)'; g.lineWidth = Math.max(1, 0.8 * cam.S); g.stroke(); }
   // tuner washers, and a truss rod cover by the nut
   for (let i = 0; i < NS; i++) {
     const p = P(pegU(i), postA); if (!p) continue;
