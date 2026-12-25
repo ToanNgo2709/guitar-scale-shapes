@@ -10,6 +10,10 @@ Press **Open tab file** (or drop a file on the page) to play a Guitar Pro file (
 
 The whole song plays with alphaTab's synthesizer and its General MIDI SoundFont, so drums, bass and the other parts are the backing. Turn **Backing** off to hear only the track you practise, and use **Guitar tone** to swap that track's instrument (overdrive, distortion, clean, acoustic). The neck and tab follow the track picked under **Track**.
 
+## Playing techniques
+
+Every Guitar Pro technique is marked on the tab and animated on the neck, and the current ones are named under the song title: bends (with release and pre-bend), slides (shift, legato, in and out), hammer-ons, pull-offs, tapping, harmonics (natural, artificial, pinch, tap, semi, feedback), palm mute, let ring, staccato, ghost notes, accents, trills, tremolo picking, whammy bar, pick strokes, strums and arpeggios, slap, pop, grace notes, fade-in, vibrato and dead notes. Open `index.html#demo` for a short tour of them.
+
 ## Sound in scale mode
 
 Scales play in an electric lead tone (a plucked-string synth through drive, a cabinet filter and delay) over a drum, bass and chord backing that follows a four-bar progression in the chosen key. **Backing** turns it off.

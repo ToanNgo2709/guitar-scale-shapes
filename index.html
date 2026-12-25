@@ -20,7 +20,7 @@ h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:800}
 header p{margin:4px 0 0;color:var(--mute);font-weight:600}
 .keys{color:var(--mute);font-size:13px}
 .keys b{color:var(--ink);font-weight:600}
-.tab{position:relative;height:150px;border:1.5px solid rgba(255,164,90,.6);border-radius:16px;background:rgba(9,11,18,.85);box-shadow:0 0 26px rgba(255,140,60,.16);overflow:hidden;cursor:pointer}
+.tab{position:relative;height:172px;border:1.5px solid rgba(255,164,90,.6);border-radius:16px;background:rgba(9,11,18,.85);box-shadow:0 0 26px rgba(255,140,60,.16);overflow:hidden;cursor:pointer}
 .lab{position:absolute;left:0;top:0;bottom:0;width:36px;z-index:2;background:linear-gradient(90deg,rgba(9,11,18,1) 70%,rgba(9,11,18,0))}
 .lab span{position:absolute;left:12px;font-weight:800;font-size:14px;transform:translateY(-50%)}
 #tabs{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -31,6 +31,9 @@ header p{margin:4px 0 0;color:var(--mute);font-weight:600}
 #tabs text.p{opacity:.75}
 #tabs text.c{font-size:22px;filter:drop-shadow(0 0 6px currentColor)}
 #tabs text.mk{font:600 13px Archivo,system-ui,sans-serif;fill:var(--mute);text-anchor:start;stroke-width:0}
+#tabs text.tq{font:700 11px Archivo,system-ui,sans-serif;fill:#ffd6a8;stroke-width:4px;text-anchor:start}
+#tabs text.ln{font:700 12px Archivo,system-ui,sans-serif;fill:#ffd6a8;stroke-width:0}
+#tabs path.tk{fill:none;stroke:#c9d1e0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #tabs path.vib{fill:none;stroke-width:2;stroke-linecap:round}
 #tabs text.bn{font:600 12px Archivo,system-ui,sans-serif;fill:#6d7590;stroke-width:0}
 .ph{position:absolute;top:8px;bottom:8px;width:4px;margin-left:-2px;border-radius:2px;background:#ffd6a8;box-shadow:0 0 12px 2px rgba(255,170,90,.8);z-index:1}
@@ -45,6 +48,7 @@ h2.song{font-size:clamp(28px,4.4vw,50px);text-transform:none;font-stretch:105%}
 .chip{min-width:46px;height:46px;padding:0 8px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;border:1.5px solid #384059;background:rgba(14,17,27,.85);color:#c9d0de;transition:background .12s,box-shadow .12s,transform .12s}
 .chip.on{background:var(--c);border-color:#fff;color:#fff;box-shadow:0 0 20px var(--c);transform:scale(1.06)}
 .chip.rt{border-color:var(--c)}
+.chip.tq{height:34px;align-self:center;padding:0 12px;font-size:14px;font-weight:700;border-color:rgba(255,190,130,.7);color:#ffd6a8}
 .chip.ch{background:#fff;color:#0b0d15;border-color:#fff}
 .msg{position:absolute;left:0;bottom:6px;max-width:min(520px,90%);padding:10px 14px;border-radius:12px;background:#121522ee;border:1px solid var(--line);font-weight:600}
 .msg.err{border-color:#ff4d5e;color:#ffd0d5}
@@ -74,7 +78,7 @@ body.song .sc,body:not(.song) .so{display:none}
  body{overflow:auto}
  .app{height:auto;min-height:100%}
  .stage{height:64vh}
- .tab{height:132px}
+ .tab{height:150px}
  .keys{display:none}
  input[type=range]{width:110px}
 }
@@ -147,15 +151,15 @@ const SCALES = {
 };
 const WORD = ['zero','One','Two','Three'];
 // An original practice riff in A minor pentatonic over Am–F–G, written in alphaTex (alphaTab's text tab format).
-const DEMO = `\\title "Pentatonic run" \\artist "Demo tab" \\tempo 96
+const DEMO = `\\title "Technique tour" \\artist "Demo tab" \\tempo 96
 \\track "Lead guitar" \\instrument 30
-:8 5.6 8.6 5.5 7.5 5.4 7.4 5.3 7.3 |
-:8 5.2 8.2 5.1 8.1 :4 (5.1 5.2) (7.3 7.4) |
-:8 8.1 5.1 8.2 5.2 7.3 5.3 7.4 5.4 |
-:4 7.5 5.5 :2 7.4{vw} |
-:8 8.6 10.6 7.5 10.5 7.4 10.4 7.3 9.3 |
-:8 8.2 10.2 8.1 10.1 :2 10.2{v} |
-:16 12.1 10.1 8.1 10.1 12.1 10.1 8.1 10.1 :8 10.2 8.2 9.3 7.3 |
+:8 5.6{pm} 5.6{pm} 8.6 5.5{h} 7.5 5.4 7.4{sl} 9.4 |
+:8 5.3 7.3{b (0 4)} 8.2{h} 5.2 :4 8.1{b (0 4 4 0)} 5.1{v} |
+:8 12.1{nh} 12.2{nh} 12.3{nh} r 5.3{sib} 7.3{ss} 9.3 7.3 |
+:4 7.4{tr 9 16} 5.4{ac} :2 7.4{vw} |
+:16 12.1{lht h} 8.1{h} 5.1{h} 8.1 12.1{lht h} 8.1{h} 5.1{h} 8.1 :8 10.2{sd} 8.2{su} 9.3{g} 7.3 |
+:4 (7.4 7.3 5.2){bd} (7.4 7.3 5.2){bu} :8 5.6{pm} 5.6{pm} 7.6{pm} 5.6{pm} |
+:4 10.2{tp 16} 10.1{tb (0 -4 0)} :8 10.2{st} 8.2{st} 9.3{sod} r |
 :4 7.4 5.4 :2 (5.6{vw} 7.5{vw} 7.4{vw}) |
 \\track "Bass" \\tuning (G2 D2 A1 E1) \\instrument 34
 :8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 | :8 1.4 1.4 1.4 1.4 1.4 1.4 3.3 1.4 | :8 3.4 3.4 3.4 3.4 3.4 3.4 5.3 3.4 | :8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 |
@@ -306,7 +310,8 @@ function updateOverlay() {
     $('#shDesc').textContent = `${song.artist ? song.artist + ' · ' : ''}${tr.name} · Bar ${s.bar + 1} of ${song.bars.length}`;
     const seen = new Set(), live = s.ns.filter(n => !n.dead && !seen.has(n.pc) && seen.add(n.pc));
     $('#chips').innerHTML = (s.chord ? `<div class="chip ch">${esc(s.chord)}</div>` : '') +
-      live.map(n => `<div class="chip on" style="--c:${PC_COL[n.pc]}">${n.name}</div>`).join('');
+      live.map(n => `<div class="chip on" style="--c:${PC_COL[n.pc]}">${n.name}</div>`).join('') +
+      techNames(s).map(x => `<div class="chip tq">${x}</div>`).join('');
     return;
   }
   const sh = M.shapes[s.shape], n0 = s.ns[0];
@@ -328,11 +333,96 @@ function buildPills() {
   $('#pills').innerHTML = b + `<button data-k="all" class="${st.shape === 'all' ? 'on' : ''}">All</button>`;
 }
 
+// ---------- playing techniques ----------
+const HARM = ['', 'Natural harmonic', 'Artificial harmonic', 'Pinch harmonic', 'Tap harmonic', 'Semi harmonic', 'Feedback'];
+const HARM_S = ['', 'NH', 'AH', 'PH', 'TH', 'SH', 'FB'];
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+// bend points are [fraction of the note, semitones]
+function bendAt(pts, fr) {
+  if (fr <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (fr <= pts[i][0]) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return y0 + (y1 - y0) * (fr - x0) / Math.max(1e-6, x1 - x0);
+  }
+  return pts.at(-1)[1];
+}
+function bendTxt(pts) {
+  const q = Math.max(...pts.map(p => p[1])) / 2;
+  return {1: 'full', 0.5: '½', 0.25: '¼', 0.75: '¾', 1.5: '1½', 2: '2'}[q] || String(+q.toFixed(2));
+}
+function bendKind(pts) {
+  const first = pts[0][1], last = pts.at(-1)[1], mx = Math.max(...pts.map(p => p[1]));
+  if (first > 0) return last < first - 0.01 ? 'Pre-bend and release' : 'Pre-bend';
+  return last < mx - 0.01 ? 'Bend and release' : 'Bend';
+}
+function techNames(e) {
+  const out = [], add = x => out.includes(x) || out.push(x);
+  for (const n of e.ns) {
+    if (n.bend) add(`${bendKind(n.bend)} ${bendTxt(n.bend)}`);
+    if (n.sOut === 1) add('Shift slide');
+    if (n.sOut === 2) add('Legato slide');
+    if (n.sOut === 3 || n.sOut === 6) add('Slide out up');
+    if (n.sOut === 4 || n.sOut === 5) add('Slide out down');
+    if (n.sIn) add(n.sIn === 1 ? 'Slide in from below' : 'Slide in from above');
+    if (n.hp) add(n.hp === 'H' ? 'Hammer-on' : 'Pull-off');
+    if (n.tapL) add('Tapping');
+    if (n.harm) add(HARM[n.harm]);
+    if (n.pm) add('Palm mute');
+    if (n.lr) add('Let ring');
+    if (n.stac) add('Staccato');
+    if (n.ghost) add('Ghost note');
+    if (n.acc) add(n.acc === 2 ? 'Heavy accent' : 'Accent');
+    if (n.trill != null) add('Trill');
+    if (n.vib) add(n.vib === 2 ? 'Wide vibrato' : 'Vibrato');
+    if (n.dead) add('Dead note');
+  }
+  if (e.wb) add('Whammy bar');
+  if (e.trem) add('Tremolo picking');
+  if (e.brush) add(e.brush >= 3 ? 'Arpeggio' : e.brush === 2 ? 'Strum down' : 'Strum up');
+  if (e.pick) add(e.pick === 'down' ? 'Downstroke' : 'Upstroke');
+  if (e.slap) add('Slap');
+  if (e.pop) add('Pop');
+  if (e.tapB) add('Tap');
+  if (e.grace) add('Grace note');
+  if (e.fade) add('Fade in');
+  return out;
+}
+// the short mark shown beside a note on the neck
+const badge = n => n.bend ? bendTxt(n.bend) : n.hp || (n.tapL ? 'T' : n.harm ? HARM_S[n.harm] : n.pm ? 'PM' : n.trill != null ? 'tr' : n.sOut || n.sIn ? 'sl' : n.ghost ? '( )' : '');
+
+// tab marks for one note, drawn the way Guitar Pro draws them
+function techSvg(n, x, y) {
+  let h = '';
+  const tag = [];
+  if (n.harm) tag.push(HARM_S[n.harm]);
+  if (n.tapL) tag.push('T');
+  if (n.acc) tag.push(n.acc === 2 ? '^' : '>');
+  if (n.stac) tag.push('•');
+  if (n.trill != null) tag.push(`tr(${n.trill})`);
+  if (tag.length) h += `<text class="tq" x="${x + 9}" y="${y - 11}">${tag.join(' ')}</text>`;
+  if (n.bend) {
+    const rel = n.bend.at(-1)[1] < Math.max(...n.bend.map(p => p[1])) - 0.01;
+    h += `<path class="tk" d="M${x + 9} ${y} Q${x + 17} ${y} ${x + 17} ${y - 15} M${x + 13.5} ${y - 10.5} L${x + 17} ${y - 16} L${x + 20.5} ${y - 10.5}"/>`;
+    if (rel) h += `<path class="tk" d="M${x + 21} ${y - 15} Q${x + 25} ${y - 15} ${x + 27} ${y - 2}"/>`;
+    h += `<text class="tq" x="${x + 12}" y="${y - 21}">${bendTxt(n.bend)}</text>`;
+  }
+  if ((n.sOut === 1 || n.sOut === 2) && n.sToX) { const up = n.sTo > n.f ? 1 : -1; h += `<path class="tk" d="M${x + 11} ${y + 4 * up} L${n.sToX - 11} ${y - 4 * up}"/>`; }
+  if (n.sOut === 3 || n.sOut === 6) h += `<path class="tk" d="M${x + 11} ${y + 2} L${x + 24} ${y - 6}"/>`;
+  if (n.sOut === 4 || n.sOut === 5) h += `<path class="tk" d="M${x + 11} ${y - 2} L${x + 24} ${y + 6}"/>`;
+  if (n.sIn === 1) h += `<path class="tk" d="M${x - 24} ${y + 6} L${x - 11} ${y - 1}"/>`;
+  if (n.sIn === 2) h += `<path class="tk" d="M${x - 24} ${y - 6} L${x - 11} ${y + 1}"/>`;
+  if (n.hpToX) {
+    const m = (x + n.hpToX) / 2;
+    h += `<path class="tk" d="M${x + 6} ${y - 10} Q${m} ${y - 22} ${n.hpToX - 6} ${y - 10}"/><text class="tq" x="${m - 4}" y="${y - 22}">${n.hpTxt}</text>`;
+  }
+  return h;
+}
+
 // ---------- tab strip ----------
 let tabH = 150;
 function buildTab() {
   tabH = $('#tab').clientHeight || 150;
-  const top = 32, gap = (tabH - top - 20) / (NS - 1);
+  const top = 44, gap = (tabH - top - 18) / (NS - 1);
   const y = s => top + (NS - 1 - s) * gap;
   $('#lab').innerHTML = OPEN.map((m, s) => `<span style="top:${y(s)}px;color:${strCol(s)}">${strName(s)}</span>`).join('');
   const total = (steps.at(-1)?.x || 0) + 4000;
@@ -340,7 +430,7 @@ function buildTab() {
   for (let s = 0; s < NS; s++) h += `<line class="s" x1="-2000" x2="${total}" y1="${y(s)}" y2="${y(s)}"/>`;
   const bar = (x, num) => {
     h += `<line class="b" x1="${x}" x2="${x}" y1="${y(NS - 1)}" y2="${y(0)}"/>`;
-    if (num) h += `<text class="bn" x="${x + 6}" y="${top - 16}">${num}</text>`;
+    if (num) h += `<text class="bn" x="${x + 6}" y="${top - 32}">${num}</text>`;
   };
   if (mode === 'song') {
     song.bars.forEach((tk, b) => bar(tk * TPX, b + 1));
@@ -351,9 +441,27 @@ function buildTab() {
   }
   let ps = -1;
   steps.forEach((s, i) => {
-    if (mode === 'scale' && st.shape === 'all' && s.shape !== ps) { ps = s.shape; h += `<text class="mk" x="${s.x + 8}" y="${top - 16}">Shape ${ps + 1}</text>`; }
+    if (mode === 'scale' && st.shape === 'all' && s.shape !== ps) { ps = s.shape; h += `<text class="mk" x="${s.x + 8}" y="${top - 32}">Shape ${ps + 1}</text>`; }
     for (const n of s.ns) if (n.vib) h += `<path class="vib" style="stroke:${PC_COL[n.pc]}" d="${wave(s.x - 6, s.x + Math.max(22, (s.durT || 240) * TPX - 10), y(n.s) - 13, n.vib === 2 ? 4 : 2.5)}"/>`;
-    for (const n of s.ns) h += `<text class="t" data-i="${i}" x="${s.x}" y="${y(n.s)}" style="fill:${PC_COL[n.pc]};color:${PC_COL[n.pc]}">${n.dead ? 'x' : n.tie ? `(${n.f})` : n.f}</text>`;
+    if (mode === 'song') {
+      const lane = [];
+      if (s.ns.some(n => n.pm)) lane.push('PM');
+      if (s.ns.some(n => n.lr)) lane.push('LR');
+      if (s.pick) lane.push(s.pick === 'down' ? '⊓' : 'V');
+      if (s.brush) lane.push(s.brush === 2 || s.brush === 4 ? '↓' : '↑');
+      if (s.trem) lane.push('≡');
+      if (s.wb) lane.push('w/bar');
+      if (s.slap) lane.push('S');
+      if (s.pop) lane.push('P');
+      if (s.tapB) lane.push('T');
+      if (s.fade) lane.push('fade');
+      if (lane.length) h += `<text class="ln" x="${s.x}" y="${top - 16}" text-anchor="middle">${lane.join(' ')}</text>`;
+      for (const n of s.ns) h += techSvg(n, s.x, y(n.s));
+    }
+    for (const n of s.ns) {
+      const txt = n.dead ? 'x' : n.harm ? `&lt;${n.f}&gt;` : n.tie || n.ghost ? `(${n.f})` : n.f;
+      h += `<text class="t" data-i="${i}" x="${s.x}" y="${y(n.s)}" style="fill:${PC_COL[n.pc]};color:${PC_COL[n.pc]}${s.grace ? ';font-size:12px' : ''}">${txt}</text>`;
+    }
   });
   $('#tg').innerHTML = h;
   tabBy = steps.map(() => []);
@@ -437,11 +545,35 @@ function selectTrack(k) {
     if (!e) byTick.set(tick, e = {tick, ns: [], durT: 0, bar: bar.index, chord: null});
     e.durT = Math.max(e.durT, b.playbackDuration);
     if (b.hasChord && b.chord?.name) e.chord = b.chord.name;
+    if (b.hasWhammyBar) e.wb = b.whammyBarPoints.map(p => [p.offset / 60, p.value / 2]);
+    if (b.pickStroke) e.pick = b.pickStroke === 2 ? 'down' : 'up';
+    if (b.brushType) { e.brush = b.brushType; e.brushT = b.brushDuration; }
+    if (b.slap) e.slap = 1;
+    if (b.pop) e.pop = 1;
+    if (b.tap) e.tapB = 1;
+    if (b.isTremolo) e.trem = b.tremoloSpeed;
+    if (b.graceType) e.grace = 1;
+    if (b.fade) e.fade = 1;
     for (const n of b.notes) {
       const s = n.string - 1; if (s < 0 || s >= NS || n.fret < 0) continue;
-      const f = n.fret + tr.capo, midi = OPEN[s] + f, pc = ((midi % 12) + 12) % 12;
+      const f = n.fret + tr.capo, midi = n.harmonicType ? n.realValue + tr.capo : OPEN[s] + f, pc = ((midi % 12) + 12) % 12;
       const vib = n.vibrato || (n.isTieDestination && n.tieOrigin?.vibrato) || b.vibrato || 0;
-      e.ns.push({s, f, midi, pc, name: SHARP[pc], tie: n.isTieDestination, dead: n.isDead, vib, key: s * 100 + f});
+      const o = {s, f, midi, pc, name: SHARP[pc], tie: n.isTieDestination, dead: n.isDead, vib, key: s * 100 + f};
+      const xOf = nn => nn.beat.absolutePlaybackStart * TPX + CW / 2;
+      if (n.hasBend) o.bend = n.bendPoints.map(p => [p.offset / 60, p.value / 2]);
+      if (n.slideInType) o.sIn = n.slideInType;
+      if (n.slideOutType) { o.sOut = n.slideOutType; if (n.slideTarget) { o.sTo = n.slideTarget.fret + tr.capo; o.sToX = xOf(n.slideTarget); } }
+      if (n.isHammerPullOrigin && n.hammerPullDestination) { o.hpToX = xOf(n.hammerPullDestination); o.hpTxt = n.hammerPullDestination.fret > n.fret ? 'H' : 'P'; }
+      if (n.isHammerPullDestination && n.hammerPullOrigin) o.hp = n.hammerPullOrigin.fret < n.fret ? 'H' : 'P';
+      if (n.isLeftHandTapped) o.tapL = 1;
+      if (n.harmonicType) o.harm = n.harmonicType;
+      if (n.isPalmMute) o.pm = 1;
+      if (n.isLetRing) o.lr = 1;
+      if (n.isStaccato) o.stac = 1;
+      if (n.isGhost) o.ghost = 1;
+      if (n.accentuated === 1 || n.accentuated === 2) o.acc = n.accentuated;
+      if (n.isTrill) o.trill = n.trillFret + tr.capo;
+      e.ns.push(o);
     }
   }
   steps = [...byTick.values()].filter(e => e.ns.length).sort((a, b) => a.tick - b.tick);
@@ -569,6 +701,21 @@ function playNote(midi, t, dur = 0, vol = 0.5, mono = false, vib = 0) {
   }
   if (mono) { lastVoice?.gain.setTargetAtTime(0, t, 0.015); lastVoice = gn; }
   if (dur) { gn.gain.setValueAtTime(vol, t + dur); gn.gain.linearRampToValueAtTime(0, t + dur + 0.08); src.stop(t + dur + 0.1); }
+  return src;
+}
+// a note from a tab, with its technique, for when the song player is not available
+function playSongNote(n, t, dur, vol) {
+  if (n.ghost) vol *= 0.45;
+  if (n.hp || n.tapL) vol *= 0.7;
+  if (n.acc) vol *= 1.3;
+  if (n.pm) dur = Math.min(dur, 0.14);
+  if (n.stac) dur *= 0.5;
+  const d = playNote(n.midi, t, dur, vol, false, n.vib)?.detune;
+  if (!d) return;
+  if (n.bend) { d.setValueAtTime(n.bend[0][1] * 100, t); for (const [x, y] of n.bend) d.linearRampToValueAtTime(y * 100, t + x * dur); }
+  else if ((n.sOut === 1 || n.sOut === 2) && n.sTo != null) { d.setValueAtTime(0, t + dur * 0.35); d.linearRampToValueAtTime((n.sTo - n.f) * 100, t + dur * 0.95); }
+  else if (n.sOut >= 3) { d.setValueAtTime(0, t + dur * 0.4); d.linearRampToValueAtTime(n.sOut === 3 || n.sOut === 6 ? 500 : -500, t + dur); }
+  if (n.sIn) { d.setValueAtTime(n.sIn === 1 ? -400 : 400, t); d.linearRampToValueAtTime(0, t + 0.1); }
 }
 function playClick(t, acc) {
   const o = ac.createOscillator(), gn = ac.createGain();
@@ -650,7 +797,10 @@ function sched() {
   while (nextT < ac.currentTime + 0.12) {
     const s = steps[nextI], [ni, g, nx] = after(nextI);
     const vol = 0.5 / Math.sqrt(Math.max(1, s.ns.length));
-    for (const n of s.ns) if (!n.tie && !n.dead) playNote(n.midi, nextT, mode === 'song' ? Math.max(0.12, s.dur * 100 / st.speed) : 0, vol, mode === 'scale', mode === 'scale' ? 1 : n.vib);
+    for (const n of s.ns) if (!n.tie && !n.dead) {
+      if (mode === 'song') playSongNote(n, nextT, Math.max(0.12, s.dur * 100 / st.speed), vol);
+      else playNote(n.midi, nextT, 0, vol, true, 1);
+    }
     if (mode === 'scale' && nextI % st.sub === 0) backingBeat(nextT);
     if (st.click) {
       if (mode === 'scale' ? nextI % st.sub === 0 : s.tick % 960 === 0)
@@ -774,8 +924,8 @@ let hits = [];
 function calcWin() {
   if (mode !== 'song') return;
   const s0 = steps[cur]; let lo = 99, hi = -1;
-  for (let j = cur; j < steps.length && j < cur + 14; j++) {
-    if (j > cur + 1 && steps[j].t - s0.t > 2.2) break;
+  for (let j = cur; j < steps.length && j < cur + 8; j++) {
+    if (j > cur + 1 && steps[j].t - s0.t > 1.2) break;
     for (const n of steps[j].ns) if (n.f > 0) { lo = Math.min(lo, n.f); hi = Math.max(hi, n.f); }
   }
   if (hi < 0) { lo = 1; hi = 4; }
@@ -876,17 +1026,43 @@ function draw(t) {
   for (const sgn of [-1, 1]) if (seg(0, sgn * hw(0), uEnd, sgn * hw(uEnd))) g.stroke();
   g.restore();
 
-  // strings
+  // where each sounding note is right now: slides move it along the string, bends and vibrato push it across,
+  // a strum lights the strings one after another
+  const sp100 = mode === 'song' ? st.speed / 100 : 1, el = age * sp100;
+  const order = [...step.ns].sort((a, b) => step.brush === 1 || step.brush === 3 ? b.s - a.s : a.s - b.s);
+  const brushSec = step.brush ? (step.brushT ? step.brushT / 960 * 60 / song.tempo : 0.03 * order.length) : 0;
+  const geo = new Map();
+  for (const n of step.ns) {
+    const delay = step.brush && order.length > 1 ? brushSec * order.indexOf(n) / (order.length - 1) : 0;
+    const e2 = Math.max(0, el - delay), fr = mode === 'song' ? Math.min(1, e2 / Math.max(0.05, step.dur)) : 0;
+    let u = n.harm === 1 ? pos(n.f) : noteU(n.f), da = 0, al = 1;
+    if (n.sIn) { const k = ease(e2 / 0.12); u = noteU(Math.max(0, n.f + (n.sIn === 1 ? -4 : 4))) * (1 - k) + u * k; }
+    if ((n.sOut === 1 || n.sOut === 2) && n.sTo != null) u += (noteU(n.sTo) - u) * ease((fr - 0.35) / 0.6);
+    else if (n.sOut >= 3) {
+      const k = ease((fr - 0.4) / 0.6), to = Math.max(0, Math.min(FRETS, n.f + (n.sOut === 3 || n.sOut === 6 ? 5 : -5)));
+      u += (noteU(to) - u) * k; al = 1 - k * 0.7;
+    }
+    if (n.bend) da = (n.s < NS / 2 ? 1 : -1) * bendAt(n.bend, fr) * 3.2;
+    const na = Math.max(0, age - delay / sp100);
+    if (st.vib && !reduce && (n.vib || (mode === 'scale' && na > 0.12))) da += Math.sin(na * Math.PI * 2 * 5.5) * (n.vib === 2 ? 2.6 : 1.5) * Math.min(1, na / 0.25);
+    geo.set(n, {u, a: strA(n.s, u) + da, al, wait: el < delay, age: na});
+  }
+
+  // strings; the string of a sounding note glows and bends with it
   const lit = new Map(step.ns.map(n => [n.s, n]));
   for (let s = 0; s < NS; s++) {
     const gauge = 1.25 - s * (0.8 / Math.max(1, NS - 1));
     if (seg(0, strA(s, 0), pegU(NS - 1 - s), -22 * wd)) { g.strokeStyle = 'rgba(210,214,222,.55)'; g.lineWidth = Math.max(0.8, gauge * 0.55 * cam.S); g.stroke(); }
-    if (!seg(0, strA(s, 0), uEnd, strA(s, uEnd))) continue;
-    g.strokeStyle = s < NS / 2 ? '#cdb892' : '#dfe3ea'; g.lineWidth = Math.max(0.8, gauge * 0.6 * cam.S); g.stroke();
-    const n = lit.get(s);
-    if (n && !n.dead) {
-      g.save(); g.globalAlpha = Math.max(0.35, 1 - age * 1.5); g.strokeStyle = PC_COL[n.pc]; g.lineWidth = Math.max(2, gauge * 1.1 * cam.S);
-      g.shadowColor = PC_COL[n.pc]; g.shadowBlur = 14; g.stroke(); g.restore();
+    const n = lit.get(s), gm = n && geo.get(n), on = gm && !n.dead && !gm.wait;
+    const pts = on && gm.u > 0 ? [[0, strA(s, 0)], [gm.u, gm.a], [uEnd, strA(s, uEnd)]] : [[0, strA(s, 0)], [uEnd, strA(s, uEnd)]];
+    const pp = pts.map(([u, a]) => P(u, a));
+    if (pp.some(x => !x)) continue;
+    const line = () => { g.beginPath(); pp.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
+    line(); g.strokeStyle = s < NS / 2 ? '#cdb892' : '#dfe3ea'; g.lineWidth = Math.max(0.8, gauge * 0.6 * cam.S); g.stroke();
+    if (on) {
+      const short = n.stac || n.pm ? Math.max(0.15, 1 - gm.age * 4) : 1;
+      g.save(); g.globalAlpha = Math.max(0.35, 1 - gm.age * 1.5) * short; g.strokeStyle = PC_COL[n.pc]; g.lineWidth = Math.max(2, gauge * 1.1 * cam.S);
+      g.shadowColor = PC_COL[n.pc]; g.shadowBlur = 14; line(); g.stroke(); g.restore();
     }
   }
 
@@ -904,34 +1080,53 @@ function draw(t) {
   // notes
   hits = [];
   const lab = n => n.dead ? '×' : st.label === 'fret' ? String(n.f) : st.label === 'iv' && n.deg ? ivLabel(n.deg) : n.name;
-  const dot = (n, r0, alpha, current) => {
-    const u = noteU(n.f); if (u > uEnd) return;
-    const shake = current && st.vib && (n.vib || (mode === 'scale' && age > 0.12)) && !reduce
-      ? Math.sin(age * Math.PI * 2 * 5.5) * (n.vib === 2 ? 2.6 : 1.5) * Math.min(1, age / 0.25) : 0;
-    const p = P(u, strA(n.s, u) + shake); if (!p) return;
-    const col = n.dead ? '#9aa1b2' : PC_COL[n.pc];
+  const shape = (n, x, y, r) => {
+    g.beginPath();
+    if (n.harm) { g.moveTo(x, y - r * 1.2); g.lineTo(x + r * 1.2, y); g.lineTo(x, y + r * 1.2); g.lineTo(x - r * 1.2, y); g.closePath(); }
+    else g.arc(x, y, r, 0, 7);
+  };
+  const dot = (n, r0, alpha, current, gm) => {
+    const u = gm ? gm.u : n.harm === 1 ? pos(n.f) : noteU(n.f); if (u > uEnd) return;
+    const p = P(u, gm ? gm.a : strA(n.s, u)); if (!p) return;
+    const col = n.dead ? '#9aa1b2' : PC_COL[n.pc], na = gm ? gm.age : age;
     let r = r0 * p[2];
+    alpha *= (n.ghost ? 0.55 : 1) * (gm ? gm.al : 1);
     if (current) {
       r *= 1.25;
+      const short = n.stac || n.pm ? Math.max(0.2, 1 - na * 4) : 1;
       const gl = g.createRadialGradient(p[0], p[1], r * 0.5, p[0], p[1], r * 3.4);
       gl.addColorStop(0, col + 'aa'); gl.addColorStop(1, col + '00');
-      g.fillStyle = gl; g.beginPath(); g.arc(p[0], p[1], r * 3.4, 0, 7); g.fill();
-      if (!reduce && age < 0.6) {
-        g.strokeStyle = `rgba(255,255,255,${(1 - age / 0.6) * 0.9})`; g.lineWidth = 2;
-        g.beginPath(); g.arc(p[0], p[1], r * (1.2 + age * 2.6), 0, 7); g.stroke();
+      g.globalAlpha = short * alpha; g.fillStyle = gl; g.beginPath(); g.arc(p[0], p[1], r * 3.4, 0, 7); g.fill(); g.globalAlpha = 1;
+      const ra = n.acc ? 0.9 : 0.6;
+      if (!reduce && na < ra) {
+        g.strokeStyle = `rgba(255,255,255,${(1 - na / ra) * 0.9})`; g.lineWidth = n.acc ? 3.5 : 2;
+        g.beginPath(); g.arc(p[0], p[1], r * (1.2 + na * 2.6), 0, 7); g.stroke();
+      }
+      if (step.trem && !reduce) {
+        const k = (na % 0.11) / 0.11;
+        g.strokeStyle = `rgba(255,255,255,${(1 - k) * 0.6})`; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(p[0], p[1], r * (1.1 + k), 0, 7); g.stroke();
       }
     }
     g.globalAlpha = alpha;
-    g.fillStyle = current ? '#ffffff' : col;
-    g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill();
-    if (current) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r * 0.8, 0, 7); g.fill(); }
+    g.fillStyle = current ? '#ffffff' : col; shape(n, p[0], p[1], r); g.fill();
+    if (current) { g.fillStyle = col; shape(n, p[0], p[1], r * 0.8); g.fill(); }
+    if (n.pm) { g.fillStyle = 'rgba(0,0,0,.35)'; shape(n, p[0], p[1], r); g.fill(); }
     g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = Math.max(1, r * 0.09);
-    g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.stroke();
+    shape(n, p[0], p[1], r); g.stroke();
     if (n.root && alpha > 0.5) { g.lineWidth = Math.max(1.5, r * 0.1); g.strokeStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], r * 1.3, 0, 7); g.stroke(); }
     if (r > 6) {
       const L = lab(n);
       g.fillStyle = '#fff'; g.font = `800 ${r * (L.length > 2 ? 0.75 : 1)}px Archivo,system-ui,sans-serif`;
       g.fillText(L, p[0], p[1] + r * 0.05);
+    }
+    const bd = current && badge(n);
+    if (bd) {
+      g.font = `800 ${Math.max(12, r * 0.72)}px Archivo,system-ui,sans-serif`;
+      const w = g.measureText(bd).width + 12, hh = Math.max(18, r * 1.05), by = p[1] - r * 2.2;
+      g.fillStyle = 'rgba(10,12,20,.88)'; g.strokeStyle = col; g.lineWidth = 1.5;
+      g.beginPath(); g.roundRect(p[0] - w / 2, by - hh / 2, w, hh, hh / 2); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.fillText(bd, p[0], by + 1);
     }
     g.globalAlpha = 1;
     hits.push({x: p[0], y: p[1], r: Math.max(r, 14), n});
@@ -945,13 +1140,34 @@ function draw(t) {
     }
     if (st.ghost) for (const n of song.used.values()) if (!drawn.has(n.key)) dot(n, 3.4, 0.2, false);
     for (let i = next.length - 1; i >= 0; i--) dot(next[i][0], 4.2, Math.max(0.3, 0.95 - next[i][1] * 0.09), false);
+    // notes from earlier beats that are still sounding (held notes, let ring)
+    const songNow = step.t + el;
+    for (let j = cur - 1; j >= 0 && j >= cur - 12; j--) {
+      const sj = steps[j];
+      for (const n of sj.ns) {
+        if (n.dead || drawn.has(n.key)) continue;
+        const end = sj.t + (n.lr ? Math.max(sj.dur, 3) : sj.dur);
+        if (end > songNow) { drawn.add(n.key); dot(n, 4.2, 0.35 + 0.5 * (end - songNow) / Math.max(0.1, end - sj.t), false); }
+      }
+    }
   } else {
     const sh = M.shapes[step.shape];
     const inShape = new Set(sh.notes.map(n => n.s * 100 + n.f));
     if (st.ghost) for (const n of M.ghosts) if (!inShape.has(n.key)) dot(n, 3.4, 0.22, false);
     for (const n of sh.notes) if (!curKeys.has(n.s * 100 + n.f)) dot(n, 4.4, 1, false);
   }
-  for (const n of step.ns) dot(n, 4.4, 1, true);
+  for (const n of step.ns) {
+    const gm = geo.get(n);
+    if (gm.wait) { dot(n, 4.2, 0.5, false); continue; }
+    if ((n.sOut || n.sIn) && seg(noteU(n.sIn ? Math.max(0, n.f + (n.sIn === 1 ? -4 : 4)) : n.f), strA(n.s, 0), gm.u, gm.a)) {
+      g.save(); g.globalAlpha = 0.6; g.strokeStyle = PC_COL[n.pc]; g.lineWidth = Math.max(3, 2.4 * cam.S); g.lineCap = 'round'; g.stroke(); g.restore();
+    }
+    if (n.trill != null) {
+      const m2 = OPEN[n.s] + n.trill, pc2 = m2 % 12;
+      dot({s: n.s, f: n.trill, pc: pc2, name: SHARP[pc2], key: -1}, 4, Math.sin(age * Math.PI * 2 * 7) > 0 ? 0.95 : 0.25, false);
+    }
+    dot(n, 4.4, 1, true, gm);
+  }
 }
 
 // ---------- frame loop ----------
