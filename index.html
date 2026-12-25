@@ -22,14 +22,14 @@ header p{margin:4px 0 0;color:var(--mute);font-weight:600}
 .keys b{color:var(--ink);font-weight:600}
 .tab{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(780px,100%);height:156px;z-index:2;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(9,20,26,.8);box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;cursor:pointer}
 .lab{position:absolute;left:0;top:0;bottom:0;width:40px;z-index:2;background:linear-gradient(90deg,rgba(9,20,26,1) 70%,rgba(9,20,26,0))}
-.lab span{position:absolute;left:14px;font-weight:700;font-size:16px;color:#dfe7ec;transform:translateY(-50%)}
+.lab span{position:absolute;left:14px;font-weight:800;font-size:16px;color:#dfe7ec;transform:translateY(-50%)}
 #tabs{position:absolute;left:0;top:0;width:100%;height:100%}
 #tabs line.s{stroke:rgba(200,215,225,.32);stroke-width:1}
 #tabs line.b{stroke:rgba(200,215,225,.45);stroke-width:1.5}
 #tabs text{font:700 18px Archivo,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#0a161c;stroke-width:7px}
-#tabs text.t{fill:#f1f5f7!important}
+#tabs text.t{opacity:.95}
 #tabs text.p{fill:#7f8e99!important;opacity:.7}
-#tabs text.c{fill:var(--hi)!important;font-size:23px;filter:drop-shadow(0 0 6px #1fcfb2)}
+#tabs text.c{font-size:24px;filter:drop-shadow(0 0 7px currentColor) brightness(1.25)}
 #tabs text.mk{font:600 13px Archivo,system-ui,sans-serif;fill:var(--mute);text-anchor:start;stroke-width:0}
 #tabs text.tq{font:700 11px Archivo,system-ui,sans-serif;fill:#ffd6a8;stroke-width:4px;text-anchor:start}
 #tabs text.ln{font:700 12px Archivo,system-ui,sans-serif;fill:#ffd6a8;stroke-width:0}
@@ -118,6 +118,7 @@ body.song .sc,body:not(.song) .so{display:none}
   <label class="f sc">Notes per beat<select id="per"><option value="1">Quarter notes</option><option value="2">8th notes</option><option value="3">Triplets</option><option value="4">16th notes</option></select></label>
   <label class="f">Guitar tone<select id="tone"></select></label>
   <label class="f">Labels<select id="label"><option value="auto">Auto</option><option value="note">Note names</option><option value="iv">Intervals</option><option value="fret">Fret numbers</option></select></label>
+  <label class="f">Colors<select id="colors"><option value="string">By string</option><option value="note">By note</option><option value="mono">Single color</option></select></label>
   <label class="f">View<select id="view"><option value="vertical">Upright neck</option><option value="horizontal">Sideways neck</option><option value="3d">3D neck</option></select></label>
   <div class="f">Options<div class="pills"><button class="tg" id="sound" aria-pressed="true">Sound</button><button class="tg" id="click" aria-pressed="false">Click</button><button class="tg" id="ghost" aria-pressed="true">Whole neck</button><button class="tg" id="backing" aria-pressed="true">Backing</button><button class="tg" id="vib" aria-pressed="true">Vibrato</button></div></div>
   <div class="f">Guitar Pro tab<div class="pills"><button id="open">Open tab file</button><button id="demoBtn" class="sc">Demo tab</button><button id="back" class="so">Back to scales</button></div></div>
@@ -137,9 +138,11 @@ const SHARP = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const FLAT = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
 const KEYS = [['C',0],['C♯',1],['D',2],['E♭',3],['E',4],['F',5],['F♯',6],['G',7],['A♭',8],['A',9],['B♭',10],['B',11]];
 const PC_COL = ['#ff8a3d','#ffb347','#ff4d5e','#ff5fa2','#a46bff','#6f7dff','#4aa3ff','#36c97a','#a3e05a','#22c3e6','#2fe3c4','#ffd84a'];
-const COL6 = ['#a46bff','#22c3e6','#ff4d5e','#36c97a','#ff8a3d','#a46bff'];
-const COL8 = ['#a46bff','#22c3e6','#ff4d5e','#36c97a','#ff8a3d','#ffd84a','#4aa3ff','#ff5fa2'];
-const strCol = s => NS === 6 ? COL6[s] : COL8[s % 8];
+// one colour per string, from the lowest string up (7- and 8-string necks add two below)
+const STR_COLS = ['#ff4f5e', '#ff9a3c', '#ffd84a', '#3ddc84', '#3fa9ff', '#b57bff'];
+const strCol = s => NS <= 6 ? STR_COLS[s + 6 - NS] : ['#ff6fb5', '#9aa7ff', ...STR_COLS][s + 8 - NS] || STR_COLS[s % 6];
+// a note's colour in the chosen scheme
+const colOf = n => n.dead ? '#9aa1b2' : st.colors === 'note' ? PC_COL[n.pc] : st.colors === 'mono' ? '#1fcfb2' : strCol(n.s);
 const strName = s => { const n = SHARP[OPEN[s] % 12]; return s === NS - 1 && NS > 4 && OPEN[s] % 12 === OPEN[0] % 12 ? n.toLowerCase() : n; };
 const SEMI = {'1':0,'b2':1,'2':2,'#2':3,'b3':3,'3':4,'4':5,'#4':6,'b5':6,'5':7,'#5':8,'b6':8,'6':9,'b7':10,'7':11};
 const SCALES = {
@@ -183,7 +186,7 @@ const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
 const pegU = i => -48 - i * Math.min(24, 144 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1};
+const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1, colors:'string'};
 let st = {...DEF};
 let mode = 'scale', song = null, songWin = {min:1, max:4};
 let M = null, steps = [], cur = 0, curOn = 0, lastShape = -1, tabBy = [], prevCur = -1, tabX = 0;
@@ -278,7 +281,7 @@ function afterSteps() {
 
 function syncControls() {
   $('#root').value = st.root; $('#scale').value = st.scale; $('#dir').value = st.dir;
-  $('#per').value = st.sub; $('#label').value = st.label; $('#view').value = st.view;
+  $('#per').value = st.sub; $('#label').value = st.label; $('#view').value = st.view; $('#colors').value = st.colors;
   const r = $('#bpm');
   if (mode === 'song') { r.min = 25; r.max = 200; r.value = st.speed; $('#bpmOut').textContent = st.speed + '%'; $('#tempoLab').textContent = 'Speed'; }
   else { r.min = 40; r.max = 220; r.value = st.bpm; $('#bpmOut').textContent = st.bpm; $('#tempoLab').textContent = 'Tempo'; }
@@ -314,7 +317,7 @@ function updateOverlay() {
     $('#shDesc').textContent = `${song.artist ? song.artist + ' · ' : ''}${tr.name} · Bar ${s.bar + 1} of ${song.bars.length}`;
     const seen = new Set(), live = s.ns.filter(n => !n.dead && !seen.has(n.pc) && seen.add(n.pc));
     $('#chips').innerHTML = (s.chord ? `<div class="chip ch">${esc(s.chord)}</div>` : '') +
-      live.map(n => `<div class="chip on" style="--c:var(--acc)">${n.name}</div>`).join('') +
+      live.map(n => `<div class="chip on" style="--c:${colOf(n)}">${n.name}</div>`).join('') +
       techNames(s).map(x => `<div class="chip tq">${x}</div>`).join('');
     return;
   }
@@ -328,7 +331,11 @@ function updateOverlay() {
     $('#chips').innerHTML = M.pcs.map((pc, i) => `<div class="chip${pc === st.root ? ' rt' : ''}" data-pc="${pc}" style="--c:${PC_COL[pc]}">${st.label === 'iv' ? ivLabel(M.degs[i]) : M.nm(pc)}</div>`).join('');
     document.querySelectorAll('#pills button[data-k]').forEach(b => b.classList.toggle('now', +b.dataset.k === sh.k));
   }
-  document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', +c.dataset.pc === n0.pc));
+  document.querySelectorAll('#chips .chip').forEach(c => {
+    const on = +c.dataset.pc === n0.pc;
+    c.classList.toggle('on', on);
+    c.style.setProperty('--c', st.colors === 'note' ? PC_COL[+c.dataset.pc] : on ? colOf(n0) : 'var(--acc)');
+  });
 }
 
 function buildPills() {
@@ -428,7 +435,7 @@ function buildTab() {
   tabH = $('#tab').clientHeight || 150;
   const top = tabH < 150 ? 38 : 44, gap = (tabH - top - 16) / (NS - 1);
   const y = s => top + (NS - 1 - s) * gap;
-  $('#lab').innerHTML = OPEN.map((m, s) => `<span style="top:${y(s)}px">${strName(s)}</span>`).join('');
+  $('#lab').innerHTML = OPEN.map((m, s) => `<span style="top:${y(s)}px${st.colors === 'string' ? ';color:' + strCol(s) : ''}">${strName(s)}</span>`).join('');
   const total = (steps.at(-1)?.x || 0) + 4000;
   let h = '';
   for (let s = 0; s < NS; s++) h += `<line class="s" x1="-2000" x2="${total}" y1="${y(s)}" y2="${y(s)}"/>`;
@@ -446,7 +453,7 @@ function buildTab() {
   let ps = -1;
   steps.forEach((s, i) => {
     if (mode === 'scale' && st.shape === 'all' && s.shape !== ps) { ps = s.shape; h += `<text class="mk" x="${s.x + 8}" y="${top - 32}">Shape ${ps + 1}</text>`; }
-    for (const n of s.ns) if (n.vib) h += `<path class="vib" style="stroke:${PC_COL[n.pc]}" d="${wave(s.x - 6, s.x + Math.max(22, (s.durT || 240) * TPX - 10), y(n.s) - 13, n.vib === 2 ? 4 : 2.5)}"/>`;
+    for (const n of s.ns) if (n.vib) h += `<path class="vib" style="stroke:${colOf(n)}" d="${wave(s.x - 6, s.x + Math.max(22, (s.durT || 240) * TPX - 10), y(n.s) - 13, n.vib === 2 ? 4 : 2.5)}"/>`;
     if (mode === 'song') {
       const lane = [];
       if (s.ns.some(n => n.pm)) lane.push('PM');
@@ -464,7 +471,7 @@ function buildTab() {
     }
     for (const n of s.ns) {
       const txt = n.dead ? 'x' : n.harm ? `&lt;${n.f}&gt;` : n.tie || n.ghost ? `(${n.f})` : n.f;
-      h += `<text class="t" data-i="${i}" x="${s.x}" y="${y(n.s)}" style="fill:${PC_COL[n.pc]};color:${PC_COL[n.pc]}${s.grace ? ';font-size:12px' : ''}">${txt}</text>`;
+      h += `<text class="t" data-i="${i}" x="${s.x}" y="${y(n.s)}" style="fill:${colOf(n)};color:${colOf(n)}${s.grace ? ';font-size:12px' : ''}">${txt}</text>`;
     }
   });
   $('#tg').innerHTML = h;
@@ -1005,7 +1012,7 @@ function draw(t) {
   const c = Math.cos(cam.th), sp = -Math.sin(cam.ph);
   const uEnd = Math.min(NECK_END, cam.u + (sp > 0.01 ? (cam.dist * 0.72) / (Math.abs(c) * sp) : 1e5));
   const step = steps[cur], age = t - curOn, wd = wide();
-  const accent = n => n.dead ? '#9aa1b2' : mode === 'song' ? ACC : PC_COL[n.pc];
+  const accent = colOf;
   const board = [[0, -hw(0)], [uEnd, -hw(uEnd)], [uEnd, hw(uEnd)], [0, hw(0)]];
   const head = HEAD.map(([u, a]) => [u, a * wd]);
 
@@ -1101,6 +1108,7 @@ function draw(t) {
     g.strokeStyle = wound ? '#bfae90' : '#d9dee4'; g.lineWidth = lw; g.stroke();
     if (wound && lw > 2) { g.setLineDash([0.8, 1.6]); g.strokeStyle = 'rgba(60,45,30,.55)'; g.stroke(); g.setLineDash([]); }
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(0.5, lw * 0.28); g.stroke();
+    if (st.colors === 'string') { g.save(); g.globalAlpha = 0.45; g.strokeStyle = strCol(s); g.lineWidth = Math.max(1, lw * 0.7); g.stroke(); g.restore(); }
     if (on) {
       const short = n.stac || n.pm ? Math.max(0.15, 1 - gm.age * 4) : 1;
       g.save(); g.globalAlpha = Math.max(0.4, 1 - gm.age * 1.2) * short; g.strokeStyle = accent(n); g.lineWidth = Math.max(2.5, gauge * 1.1 * cam.S);
@@ -1127,7 +1135,8 @@ function draw(t) {
     const p = P(u, side * (hw(u) + 9)); if (!p) continue;
     const on = hot.has(f);
     g.fillStyle = on ? ACC_HI : 'rgba(190,200,208,.55)';
-    g.font = `${on ? 800 : 600} ${Math.max(12, (on ? 5.2 : 4.2) * p[2])}px Archivo,system-ui,sans-serif`;
+    g.font = `${on ? 800 : 600} ${Math.min(on ? 26 : 18, Math.max(12, (on ? 5.2 : 4.2) * p[2]))}px Archivo,system-ui,sans-serif`;
+    if (on) g.fillStyle = colOf(step.ns.find(n => n.f === f));
     g.fillText(f, p[0], p[1]);
   }
 
@@ -1145,7 +1154,7 @@ function draw(t) {
     const u = gm ? gm.u : n.harm === 1 ? pos(n.f) : noteU(n.f); if (u > uEnd) return;
     const p = P(u, gm ? gm.a : strA(n.s, u)); if (!p) return;
     const col = accent(n), na = gm ? gm.age : age;
-    let r = kind === 'ghost' ? Math.max(4, 3.2 * p[2]) : Math.max(9, 4.6 * p[2]);
+    let r = kind === 'ghost' ? Math.min(9, Math.max(4, 3.2 * p[2])) : Math.min(34, Math.max(9, 4.6 * p[2]));
     alpha *= (n.ghost ? 0.55 : 1) * (gm ? gm.al : 1);
     if (kind === 'cur') {
       r *= 1.18;
@@ -1174,7 +1183,7 @@ function draw(t) {
     if (n.pm) { g.fillStyle = 'rgba(0,0,0,.35)'; shape(n, p[0], p[1], r); g.fill(); }
     if (ring) { g.strokeStyle = ring; g.lineWidth = kind === 'cur' ? 2.2 : 1.6; shape(n, p[0], p[1], r); g.stroke(); }
     if (n.root && mode === 'scale' && kind !== 'ghost') { g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], r * 1.32, 0, 7); g.stroke(); }
-    if (kind !== 'ghost' || r > 7) {
+    if (kind !== 'ghost') {
       const L = lab(n);
       g.fillStyle = ink; g.font = `800 ${r * (L.length > 2 ? 0.78 : 1.02)}px Archivo,system-ui,sans-serif`;
       g.fillText(L, p[0], p[1] + r * 0.06);
@@ -1274,6 +1283,10 @@ $('#per').onchange = e => set('sub', +e.target.value, true);
 $('#label').onchange = e => {
   st.label = e.target.value; save(); snap();
   if (mode === 'scale') { lastShape = -1; updateOverlay(); }
+};
+$('#colors').onchange = e => {
+  st.colors = e.target.value; save(); snap();
+  prevCur = -1; lastShape = -1; buildTab(); updateOverlay();
 };
 $('#view').onchange = e => { st.view = e.target.value; save(); snap(); };
 $('#bpm').oninput = e => {
