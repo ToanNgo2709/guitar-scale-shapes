@@ -83,6 +83,7 @@ body.song .sc,body:not(.song) .so{display:none}
 .yt form input{flex:1;font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px}
 .yt .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .yt .row button,.yt form button{min-height:36px;padding:0 10px;font-size:14px;font-weight:700;border-radius:10px}
+.yt .row button.on{background:#123a36;border-color:var(--acc);color:#fff}
 .yt .info{font-size:13px;color:var(--mute);line-height:1.35}
 .yt .info b{color:var(--ink)}
 @media(max-width:760px){
@@ -119,6 +120,7 @@ body.song .sc,body:not(.song) .so{display:none}
    <div class="ytBox" id="ytBox" hidden><div id="ytPlayer"></div></div>
    <form id="ytForm"><input id="ytUrl" type="url" placeholder="Paste a YouTube link to the song" aria-label="YouTube link"><button>Load</button></form>
    <div class="row" id="ytSync" hidden>
+    <button id="ytAuto" title="Listen to the video and line the tab up with it">Auto sync</button>
     <button id="ytStart" title="Play the video to where the tab's first bar begins, then press this">Tab starts here</button>
     <button id="ytEarly" title="Move the tab earlier" aria-label="Tab earlier">−</button>
     <button id="ytLate" title="Move the tab later" aria-label="Tab later">+</button>
@@ -1108,9 +1110,12 @@ function ytShow() {
   const has = !!yt.id;
   $('#ytBox').hidden = !has; $('#ytSync').hidden = !has || !yt.ready; $('#ytForm').hidden = has && !yt.changing;
   const n = yt.pins.length;
-  $('#ytInfo').innerHTML = !has ? 'Plays the song\'s recording from YouTube and moves the tab along with it.'
+  $('#ytAuto').textContent = AU.on ? 'Stop listening' : 'Auto sync';
+  $('#ytAuto').classList.toggle('on', AU.on);
+  $('#ytInfo').innerHTML = AU.on ? `Listening… <b>${fmtT((AU.nF || 0) * (AU.hop || 1) / (AU.sr2 || 1))}</b> heard${n > 1 ? ` · ${n} bars lined up so far` : ''}. Let the video play to the end (or press Stop listening). Don't skip around.`
+    : !has ? 'Plays the song\'s recording from YouTube and moves the tab along with it.'
     : !yt.ready ? 'Loading the video…'
-    : `Bar 1 at <b>${fmtT(s2v(0))}</b>${n > 1 ? ` · ${n} bars synced` : ''}. Play the video to where the tab starts and press <b>Tab starts here</b>; if it drifts later on, press <b>S</b> on the first beat of a bar.`;
+    : `Bar 1 at <b>${fmtT(s2v(0))}</b>${n > 1 ? ` · ${n} bars synced` : ''}. Press <b>Auto sync</b> to line the tab up by ear, or set it yourself: <b>Tab starts here</b> where bar 1 begins, and <b>S</b> on the first beat of any bar that drifts.`;
 }
 async function ytLoad(id) {
   yt.id = id; yt.changing = false; yt.ready = false; ytShow();
@@ -1124,6 +1129,7 @@ async function ytLoad(id) {
         onReady: () => { yt.ready = true; ytRate(); ytVolume(); ytShow(); },
         onStateChange: e => {
           yt.playing = e.data === 1; yt.rep = -1;
+          if (e.data === 0 && AU.on) { AU.ended = true; auStop(); }
           if (yt.playing) { if (api && apiPlaying) api.pause(); stop(); }
           playIcon();
         },
@@ -1162,6 +1168,237 @@ function ytPin() {
   setTimeout(() => { if ($('#msg').textContent.startsWith('Bar ')) msg(''); }, 1800);
 }
 $('#audio').onchange = e => setAudio(e.target.value);
+
+// ---------- auto sync: hear the video through the shared tab audio and line the tab up with it ----------
+// Both the recording and the tab become a pitch-class profile 20 times a second; dynamic time warping
+// (in a worker) finds the best match, which then pins every bar. The intro before bar 1 is skipped freely.
+const AU = {on: false, N: 4096, LAT: 0.03, BIAS: -0.015};
+let fftT = null;
+function fftSetup(sr2) {
+  const N = AU.N, rev = new Uint16Array(N), cs = new Float32Array(N / 2), sn = new Float32Array(N / 2), win = new Float32Array(N), pcOf = new Int8Array(N / 2);
+  for (let i = 0, b = Math.log2(N); i < N; i++) { let x = i, y = 0; for (let k = 0; k < b; k++) { y = y << 1 | x & 1; x >>= 1; } rev[i] = y; }
+  for (let k = 0; k < N / 2; k++) { cs[k] = Math.cos(2 * Math.PI * k / N); sn[k] = Math.sin(2 * Math.PI * k / N); }
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  for (let k = 0; k < N / 2; k++) {
+    const f = k * sr2 / N;
+    pcOf[k] = f > 65 && f < 2100 ? ((Math.round(69 + 12 * Math.log2(f / 440)) % 12) + 12) % 12 : -1;
+  }
+  fftT = {rev, cs, sn, win, pcOf, re: new Float32Array(N), im: new Float32Array(N), prev: new Float32Array(N / 2), flux: 0};
+}
+// one frame of samples to a pitch-class profile; returns the total
+function chromaOf(x, at, out, o) {
+  const {rev, cs, sn, win, pcOf, re, im, prev} = fftT, N = AU.N;
+  for (let i = 0; i < N; i++) { const j = rev[i]; re[j] = x[at + i] * win[i]; im[j] = 0; }
+  for (let size = 2; size <= N; size <<= 1) {
+    const half = size >> 1, step = N / size;
+    for (let i = 0; i < N; i += size) for (let j = 0; j < half; j++) {
+      const k = j * step, wr = cs[k], wi = -sn[k], a = i + j, b = a + half;
+      const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+  let tot = 0;
+  for (let k = 0; k < 12; k++) out[o + k] = 0;
+  let flux = 0;
+  for (let k = 1; k < N / 2; k++) {
+    const p = pcOf[k]; if (p < 0) continue;
+    const m = Math.hypot(re[k], im[k]), l = Math.log1p(m);
+    out[o + p] += m; tot += m;
+    if (l > prev[k]) flux += l - prev[k];
+    prev[k] = l;
+  }
+  fftT.flux = flux;
+  return tot;
+}
+// raw profiles to unit vectors, with a 13th "silence" component
+function toFeats(raw, tot, n) {
+  const srt = Float32Array.from(tot.subarray(0, n)).sort(), ref = srt[Math.floor(n * 0.9)] || 1, F = new Float32Array(n * 13);
+  for (let t = 0; t < n; t++) {
+    let q = 0;
+    for (let p = 0; p < 12; p++) { const v = Math.log1p(10 * raw[t * 12 + p] / ref); F[t * 13 + p] = v; q += v * v; }
+    const sil = Math.max(0, 1 - tot[t] / ref / 0.06) + 0.05;
+    F[t * 13 + 12] = sil; q += sil * sil;
+    q = 1 / Math.sqrt(q);
+    for (let p = 0; p < 13; p++) F[t * 13 + p] *= q;
+  }
+  return F;
+}
+// onset strength to 0..1.5 against the song's own loud onsets
+function toOnsets(x, n) {
+  const srt = Float32Array.from(x.subarray(0, n)).sort(), ref = srt[Math.floor(n * 0.95)] || 1, o = new Float32Array(n);
+  for (let t = 0; t < n; t++) o[t] = Math.min(1.5, x[t] / ref);
+  return o;
+}
+// what the tab should sound like, frame by frame: every pitched track's notes, fading as they ring
+function scoreFeats(fps) {
+  const n = Math.ceil(song.secs(song.endTick) * fps) + 2, raw = new Float32Array(n * 12), tot = new Float32Array(n), ons = new Float32Array(n);
+  const add = (k, p, e) => { if (k >= 0 && k < n) { raw[k * 12 + p] += e; tot[k] += e; } };
+  for (const t of song.score.tracks) for (const sf of t.staves) {
+    if (sf.isPercussion) continue;
+    for (const bar of sf.bars) for (const v of bar.voices) for (const b of v.beats) for (const nt of b.notes) {
+      if (nt.isTieDestination || nt.isDead) continue;
+      const m = nt.realValue + (sf.capo || 0), t0 = song.secs(b.absolutePlaybackStart), t1 = song.secs(b.absolutePlaybackStart + b.playbackDuration) + 0.05;
+      const ko = Math.round(t0 * fps); if (ko < n) ons[ko] += 1;
+      for (let k = Math.ceil(t0 * fps); k / fps < t1 && k < n; k++) {
+        const e = Math.exp(-(k / fps - t0) / 0.8);
+        add(k, m % 12, e); add(k, (m + 7) % 12, e * 0.3); add(k, (m + 4) % 12, e * 0.12);
+      }
+    }
+  }
+  const sm = new Float32Array(n * 12), st2 = new Float32Array(n), on2 = new Float32Array(n), K = [1, 2, 3, 2, 1];
+  for (let k = 0; k < n; k++) for (let j = -2; j <= 2; j++) {
+    const q = k + j; if (q < 0 || q >= n) continue;
+    const w = K[j + 2] / 9; st2[k] += tot[q] * w; on2[k] += Math.sqrt(ons[q]) * K[j + 2] / 3;
+    for (let p = 0; p < 12; p++) sm[k * 12 + p] += raw[q * 12 + p] * w;
+  }
+  return {F: toFeats(sm, st2, n), O: toOnsets(on2, n), n};
+}
+const DTW_SRC = `onmessage = e => {
+  const {A, B, OA, OB, nA, nB, full, minK} = e.data, D = 13, INF = 1e30, LAM = 0.35;
+  let P2 = new Float32Array(nB).fill(INF), P1 = new Float32Array(nB).fill(INF), C = new Float32Array(nB);
+  const dir = new Uint8Array(nA * nB);
+  let bestT = -1, bestV = INF;
+  for (let t = 0; t < nA; t++) {
+    const ao = t * D, row = t * nB;
+    for (let k = 0; k < nB; k++) {
+      const bo = k * D; let dot = 0;
+      for (let d = 0; d < D; d++) dot += A[ao + d] * B[bo + d];
+      const c = 1 - dot + LAM * Math.abs(OA[t] - OB[k]);
+      if (k === 0) { C[0] = c; dir[row] = 0; continue; }
+      let best = INF, dd = 0, v;
+      if (t >= 1 && (v = P1[k - 1]) < best) { best = v; dd = 1; }
+      if (t >= 2 && (v = P2[k - 1] + c * 0.5) < best) { best = v; dd = 2; }
+      if (t >= 1 && k >= 2 && (v = P1[k - 2] + c * 0.5) < best) { best = v; dd = 3; }
+      C[k] = best + c; dir[row + k] = dd;
+    }
+    const tmp = P2; P2 = P1; P1 = C; C = tmp;
+    if (full && P1[nB - 1] < bestV) { bestV = P1[nB - 1]; bestT = t; }
+  }
+  let t = bestT, k = nB - 1;
+  if (!full) {
+    t = nA - 1; k = -1; bestV = INF;
+    for (let q = minK; q < nB; q++) { const v = P1[q] / (q + 1); if (v < bestV) { bestV = v; k = q; } }
+  }
+  const kT = new Float32Array(nB).fill(NaN);
+  if (t < 0 || k < 0) { postMessage({kT, kEnd: -1}); return; }
+  const kEnd = k, cost = bestV / (full ? nB : 1);
+  kT[k] = t;
+  while (k > 0) {
+    const d = dir[t * nB + k];
+    if (d === 1) { t--; k--; } else if (d === 2) { t -= 2; k--; } else if (d === 3) { t--; k -= 2; kT[k + 1] = t + 0.5; } else break;
+    kT[k] = t;
+  }
+  postMessage({kT, kEnd, cost});
+};`;
+let dtwWorker = null;
+function runDTW(A, OA, nA, B, OB, nB, full, minK) {
+  dtwWorker ??= new Worker(URL.createObjectURL(new Blob([DTW_SRC], {type: 'text/javascript'})));
+  return new Promise(ok => { dtwWorker.onmessage = e => ok(e.data); dtwWorker.postMessage({A, B, OA, OB, nA, nB, full, minK}); });
+}
+const median = a => { const s2 = [...a].sort((x, y) => x - y); return s2[s2.length >> 1] ?? 0; };
+// samples (mono, at the context's rate) heard up to video time v
+function auPush(x, v) {
+  const d = AU.d, m = Math.floor(x.length / d);
+  if (AU.len + m > AU.buf.length) {   // keep only what the next frames need
+    const keep = AU.len - AU.next;
+    AU.buf.copyWithin(0, AU.next, AU.len); AU.base += AU.next; AU.len = keep; AU.next = 0;
+    if (AU.len + m > AU.buf.length) { const nb = new Float32Array(AU.buf.length * 2); nb.set(AU.buf.subarray(0, AU.len)); AU.buf = nb; }
+  }
+  for (let i = 0; i < m; i++) { let a = 0; for (let j = 0; j < d; j++) a += x[i * d + j]; AU.buf[AU.len + i] = a / d; }
+  AU.len += m;
+  const pos = AU.base + AU.len, off = v - pos / AU.sr2;
+  if (AU.offs.length > 8 && Math.abs(off - median(AU.offs.slice(-30))) > 0.6) { auReset(); msg('The video jumped, so listening starts again from here.'); return; }
+  AU.offs.push(off);
+  while (AU.next + AU.N <= AU.len) {
+    const t = AU.nF;
+    if ((t + 1) * 12 > AU.raw.length) { const r2 = new Float32Array(AU.raw.length * 2); r2.set(AU.raw); AU.raw = r2; const t2 = new Float32Array(AU.tot.length * 2); t2.set(AU.tot); AU.tot = t2; }
+    if (t >= AU.on2.length) { const o2 = new Float32Array(AU.on2.length * 2); o2.set(AU.on2); AU.on2 = o2; }
+    AU.tot[t] = chromaOf(AU.buf, AU.next, AU.raw, t * 12); AU.on2[t] = t ? fftT.flux : 0;
+    AU.nF++; AU.next += AU.hop;
+  }
+}
+function auReset() {
+  Object.assign(AU, {buf: new Float32Array(1 << 18), len: 0, next: 0, base: 0, nF: 0, raw: new Float32Array(12 * 4096), tot: new Float32Array(4096), on2: new Float32Array(4096), offs: [], startV: yt.ready ? ytNow() : 0});
+}
+async function auAlign(final) {
+  if (AU.busy || AU.nF < 40) return;
+  AU.busy = true;
+  try {
+    const fps = AU.sr2 / AU.hop, sc = scoreFeats(fps), nA = AU.nF;
+    const A = toFeats(AU.raw, AU.tot, nA), heard = nA / fps, whole = sc.n / fps;
+    const full = final && AU.ended && heard > whole * 0.7;
+    // the heard onsets, smoothed like the tab's
+    const oa = new Float32Array(nA), K = [1, 2, 3, 2, 1];
+    for (let t = 0; t < nA; t++) for (let j = -2; j <= 2; j++) { const q = t + j; if (q >= 0 && q < nA) oa[t] += AU.on2[q] * K[j + 2] / 9; }
+    const r = await runDTW(A, toOnsets(oa, nA), nA, sc.F, sc.O, sc.n, full, Math.min(sc.n - 1, Math.round(3 * fps)));
+    if (r.kEnd < 0) return;
+    const off = median(AU.offs) - AU.LAT - AU.BIAS, c0 = AU.N / 2;
+    const vOfFrame = tf => (AU.startBase + tf * AU.hop + c0) / AU.sr2 + off;
+    const pins = [];
+    for (const tk of song.bars) {
+      const kf = song.secs(tk) * fps; if (kf > r.kEnd) break;
+      const k0 = Math.floor(kf), a = r.kT[k0], b = r.kT[Math.min(r.kEnd, k0 + 1)];
+      if (Number.isNaN(a)) continue;
+      pins.push({s: song.secs(tk), v: vOfFrame(a + ((Number.isNaN(b) ? a : b) - a) * (kf - k0))});
+    }
+    if (pins.length < 2) return;
+    // smooth the small wobble of the match but keep the drift: a robust line through the nearby bars
+    // (the median of the slopes between them), so a stray bar, often the first or last, falls in line
+    const res = pins.map(p => p.v - p.s), out = [], W = 3;
+    pins.forEach((p, i) => {
+      const a = Math.max(0, Math.min(i - W, pins.length - 2 * W - 1)), b = Math.min(pins.length, a + 2 * W + 1), sl = [];
+      for (let j = a; j < b; j++) for (let k = j + 1; k < b; k++) sl.push((res[k] - res[j]) / (pins[k].s - pins[j].s));
+      const m = median(sl), c = median(pins.slice(a, b).map((q, j) => res[a + j] - m * q.s));
+      const v = p.s + c + m * p.s;
+      if (!out.length || v > out.at(-1).v + 0.05) out.push({s: +p.s.toFixed(4), v: +v.toFixed(3)});
+    });
+    yt.pins = out; ytStore(true);
+    if (final) msg(`Synced ${out.length} bars to the video.`);
+  } finally { AU.busy = false; ytShow(); }
+}
+async function autoSync() {
+  if (AU.on) { auStop(); return; }
+  if (!yt.ready) return;
+  if (!navigator.mediaDevices?.getDisplayMedia) { msg('Auto sync needs Chrome or Edge on a computer.', true); return; }
+  ensureAudio();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false},
+      preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'exclude',
+    });
+  } catch { msg('Auto sync needs to hear this tab. Pick this tab and leave "Also share tab audio" on.', true); return; }
+  for (const tr of stream.getVideoTracks()) tr.stop();
+  if (!stream.getAudioTracks().length) { msg('No sound was shared. Try again and turn on "Also share tab audio".', true); return; }
+  AU.sr2 = ac.sampleRate / (AU.d = Math.max(1, Math.round(ac.sampleRate / 22050)));
+  AU.hop = Math.round(AU.sr2 / 20);
+  fftSetup(AU.sr2); auReset();
+  const src = ac.createMediaStreamSource(stream), node = ac.createScriptProcessor(2048, 2, 1), sink = ac.createGain();
+  sink.gain.value = 0;
+  node.onaudioprocess = e => {
+    if (!AU.on || !yt.playing || Math.abs(yt.rate - 1) > 0.01) return;
+    const b = e.inputBuffer, l = b.getChannelData(0), r2 = b.numberOfChannels > 1 ? b.getChannelData(1) : l, x = new Float32Array(l.length);
+    for (let i = 0; i < l.length; i++) x[i] = (l[i] + r2[i]) / 2;
+    auPush(x, ytNow());
+  };
+  src.connect(node).connect(sink).connect(ac.destination);
+  stream.getAudioTracks()[0].onended = () => auStop();
+  Object.assign(AU, {on: true, ended: false, stream, src, node, sink, startBase: 0});
+  AU.timer = setInterval(() => { if (AU.on) { ytShow(); if (AU.nF / 20 > 12) auAlign(false); } }, 6000);
+  if (api && apiPlaying) api.pause();
+  stop();
+  yt.player.setPlaybackRate(1); yt.rate = 1;
+  ytSeek(0); yt.player.playVideo();
+  ytShow();
+}
+function auStop() {
+  if (!AU.on) return;
+  AU.on = false; clearInterval(AU.timer);
+  for (const tr of AU.stream.getTracks()) tr.stop();
+  AU.src.disconnect(); AU.node.disconnect(); AU.sink.disconnect();
+  ytRate(); auAlign(true); ytShow();
+}
+$('#ytAuto').onclick = autoSync;
 $('#ytForm').onsubmit = e => {
   e.preventDefault();
   const id = ytIdOf($('#ytUrl').value);

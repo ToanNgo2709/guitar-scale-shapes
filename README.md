@@ -12,7 +12,11 @@ The whole song plays with alphaTab's synthesizer and its General MIDI SoundFont,
 
 ## Playing along with the record
 
-Set **Audio** to **Original (YouTube)** and paste a link to the song on YouTube: the video plays in a small window and the tab and neck follow it, at the chosen speed and around the loop. To line them up, play the video to where the tab's first bar begins and press **Tab starts here** (− and + nudge it). If the recording drifts from the tab's tempo, press **S** on the first beat of a bar while it plays: the tab is pinned to the video there, and stretched between the pinned bars. The link and the sync are remembered for each song in this browser. Some videos can't be played outside YouTube; another upload of the song usually can.
+Set **Audio** to **Original (YouTube)** and paste a link to the song on YouTube: the video plays in a small window and the tab and neck follow it, at the chosen speed and around the loop.
+
+**Auto sync** lines the tab up by ear. The browser asks to share this tab's sound (Chrome or Edge on a computer; leave "Also share tab audio" on), then the video plays from the start at normal speed while the page listens. It compares the pitches and note onsets it hears with every pitched track of the tab (dynamic time warping, in a worker), skips any intro before bar 1, follows tempo drift, and pins every bar; the tab lines up more as it hears more, and is finished when the video ends or you press **Stop listening**. Nothing is recorded or sent anywhere.
+
+To set it by hand instead: play the video to where bar 1 begins and press **Tab starts here** (− and + nudge it), and press **S** on the first beat of any bar that drifts. The link and the sync are remembered for each song in this browser. Some videos can't be played outside YouTube; another upload of the song usually can. A recording that repeats sections the tab writes only once won't line up past that point.
 
 ## Playing techniques
 
