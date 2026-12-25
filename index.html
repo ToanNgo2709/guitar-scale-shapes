@@ -544,7 +544,6 @@ function loadScore(score, file) {
 }
 
 function selectTrack(k) {
-  if (song.ti !== k) setProgram(song.tracks[song.ti].index, null);
   if (api && apiPlaying) api.stop();
   song.ti = k; $('#track').value = k;
   const tr = song.tracks[k], staff = tr.staff;
@@ -599,7 +598,6 @@ function selectTrack(k) {
   $('#la').max = $('#lb').max = song.bars.length; $('#la').value = song.A; $('#lb').value = song.B;
   cur = loopRange()[0];
   afterSteps();
-  applySongTone(false);
   if (!apiFailed && window.alphaTab) {
     try { if (!api) makeApi(window.alphaTab); applyVibrato(); api.renderScore(song.score, [tr.index]); }
     catch (e) { apiFailed = true; msg(`The song player could not start (${e?.message || e}). Playing the guitar part on its own.`, true); }
@@ -638,7 +636,7 @@ async function openDemo() {
 // Our own sound: a plucked string (Karplus-Strong) through a small amp (drive, cabinet filter, delay),
 // plus a drum, bass and pad backing for the scales. Songs use alphaTab's synthesizer instead (below).
 let ac = null, master = null, gtrIn = null, shaper = null, cab = null, gtrOut = null, wet = null, backBus = null, noise = null;
-let playing = false, timer = 0, nextT = 0, nextI = 0, queue = [], beatN = 0, lastVoice = null;
+let playing = false, timer = 0, nextT = 0, nextI = 0, queue = [], beatN = 0, lastVoice = null, voices = null;
 const bufs = new Map();
 const TONES = {
   lead: {name: 'Lead (overdrive)', drive: 9, cut: 4200, out: 0.32, wet: 0.22, prog: 29},
@@ -654,6 +652,7 @@ function ensureAudio() {
     const comp = ac.createDynamicsCompressor();
     master.connect(comp).connect(ac.destination);
     gtrIn = ac.createGain();
+    voices = ac.createGain(); voices.connect(gtrIn);
     const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
     shaper = ac.createWaveShaper(); shaper.oversample = '4x';
     cab = ac.createBiquadFilter(); cab.type = 'lowpass'; cab.Q.value = 0.8;
@@ -703,7 +702,7 @@ function playNote(midi, t, dur = 0, vol = 0.5, mono = false, vib = 0) {
   if (!st.sound) return;
   const src = ac.createBufferSource(), gn = ac.createGain();
   src.buffer = pluckBuf(midi); gn.gain.value = vol;
-  src.connect(gn).connect(gtrIn); src.start(t);
+  src.connect(gn).connect(voices); src.start(t);
   if (vib && st.vib && src.detune) {
     const lfo = ac.createOscillator(), depth = ac.createGain(), end = t + (dur || 3) + 0.2;
     lfo.frequency.value = vib === 2 ? 5.2 : 5.8;
@@ -839,10 +838,19 @@ function play() {
   clearInterval(timer); timer = setInterval(sched, 25);
   playIcon();
 }
-function stop() { playing = false; clearInterval(timer); queue = []; playIcon(); }
+function stop() { playing = false; clearInterval(timer); queue = []; hush(); playIcon(); }
+// cut every note still ringing
+function hush() {
+  if (!voices) return;
+  const old = voices;
+  old.gain.setTargetAtTime(0, ac.currentTime, 0.02);
+  setTimeout(() => old.disconnect(), 200);
+  voices = ac.createGain(); voices.connect(gtrIn); lastVoice = null;
+}
 function stopAll() { stop(); if (api && apiPlaying) api.stop(); }
 function toggle() {
   if (usingApi()) {
+    if (ownLead()) ensureAudio();
     if (!api.isReadyForPlayback) { msg('The instrument sounds are still loading…'); return; }
     api.playPause();
     return;
@@ -867,11 +875,11 @@ function makeApi(at) {
   api.soundFontLoad.on(e => { if (e.total) msg(`Loading the instrument sounds… ${Math.round(e.loaded / e.total * 100)}%`); });
   api.playerReady.on(() => { msg(''); applyMix(); });
   api.midiLoaded.on(() => applyMix());
-  api.playerStateChanged.on(e => { apiPlaying = e.state === 1; playIcon(); });
+  api.playerStateChanged.on(e => { apiPlaying = e.state === 1; if (!apiPlaying) hush(); playIcon(); });
   api.playedBeatChanged.on(b => {
     if (mode !== 'song') return;
     const i = stepAt(b.absolutePlaybackStart);
-    if (i !== cur) { cur = i; curOn = now(); calcWin(); updateOverlay(); }
+    if (i !== cur) { cur = i; curOn = now(); calcWin(); updateOverlay(); leadStep(i); }
   });
   api.error.on(e => {
     apiFailed = true; apiPlaying = false; playIcon();
@@ -887,7 +895,7 @@ function applyMix() {
   if (!usingApi() || !song) return;
   const all = song.score.tracks, sel = song.tracks[song.ti].index;
   api.changeTrackMute(all.filter(t => t.index !== sel), !st.backing);
-  api.changeTrackMute([all[sel]], false);
+  api.changeTrackMute([all[sel]], ownLead());
   api.masterVolume = st.sound ? 1 : 0;
   api.metronomeVolume = st.click ? 1 : 0;
   api.playbackSpeed = st.speed / 100;
@@ -906,18 +914,18 @@ function applyRange() {
   api.playbackRange = whole ? null : {startTick: song.bars[song.A - 1], endTick: loopEndTick()};
   api.isLooping = true;
 }
-// the sound of the track being practised: the file's own instrument, or a guitar tone picked here
-// Guitar Pro files switch instruments with automations on their beats, which win over the track's program,
-// so both are rewritten (and the file's values kept to put back).
-function setProgram(ti, prog) {
-  const t = song.score.tracks[ti], tr = song.tracks.find(x => x.index === ti);
-  t.playbackInfo.program = prog ?? tr.program;
-  for (const sf of t.staves) for (const bar of sf.bars) for (const v of bar.voices) for (const b of v.beats)
-    for (const a of b.automations || []) if (a.type === 2) { a.orig ??= a.value; a.value = prog ?? a.orig; }
+// the sound of the track being practised: the file's own instrument, or a guitar tone picked here.
+// The SoundFont's guitars barely differ (its overdrive and distortion are the same samples),
+// so a picked tone mutes that track in the song player and plays its notes through this page's amp.
+const ownLead = () => mode === 'song' && st.songTone !== 'file' && !!TONES[st.songTone];
+function leadStep(i) {
+  if (!ownLead() || !apiPlaying || !ac) return;
+  const s = steps[i], t = ac.currentTime + 0.01, vol = 0.5 / Math.sqrt(Math.max(1, s.ns.length));
+  for (const n of s.ns) if (!n.tie && !n.dead) playSongNote(n, t, Math.max(0.12, s.dur * 100 / st.speed), vol);
 }
-function applySongTone(reload) {
-  setProgram(song.tracks[song.ti].index, st.songTone === 'file' || !TONES[st.songTone] ? null : TONES[st.songTone].prog);
-  if (reload && usingApi()) api.loadMidiForScore();
+function applySongTone() {
+  if (ownLead()) ensureAudio(); else hush();
+  applyMix();
 }
 const now = () => performance.now() / 1000;
 function jump(i) {
@@ -1358,7 +1366,7 @@ $('#vib').onclick = () => {
   if (usingApi()) { applyVibrato(); api.loadMidiForScore(); }
 };
 $('#tone').onchange = e => {
-  if (mode === 'song') { st.songTone = e.target.value; applySongTone(true); }
+  if (mode === 'song') { st.songTone = e.target.value; applySongTone(); }
   else st.tone = e.target.value;
   applyTone(); save(); snap();
 };
