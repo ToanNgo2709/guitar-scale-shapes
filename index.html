@@ -31,6 +31,7 @@ header p{margin:4px 0 0;color:var(--mute);font-weight:600}
 #tabs text.p{opacity:.75}
 #tabs text.c{font-size:22px;filter:drop-shadow(0 0 6px currentColor)}
 #tabs text.mk{font:600 13px Archivo,system-ui,sans-serif;fill:var(--mute);text-anchor:start;stroke-width:0}
+#tabs path.vib{fill:none;stroke-width:2;stroke-linecap:round}
 #tabs text.bn{font:600 12px Archivo,system-ui,sans-serif;fill:#6d7590;stroke-width:0}
 .ph{position:absolute;top:8px;bottom:8px;width:4px;margin-left:-2px;border-radius:2px;background:#ffd6a8;box-shadow:0 0 12px 2px rgba(255,170,90,.8);z-index:1}
 .prog{position:absolute;left:0;bottom:0;height:3px;background:var(--warm);box-shadow:0 0 8px var(--warm)}
@@ -110,7 +111,7 @@ body.song .sc,body:not(.song) .so{display:none}
   <label class="f">Guitar tone<select id="tone"></select></label>
   <label class="f">Labels<select id="label"><option value="note">Note names</option><option value="iv">Intervals</option><option value="fret">Fret numbers</option></select></label>
   <label class="f">View<select id="view"><option value="3d">3D neck</option><option value="flat">Flat diagram</option></select></label>
-  <div class="f">Options<div class="pills"><button class="tg" id="sound" aria-pressed="true">Sound</button><button class="tg" id="click" aria-pressed="false">Click</button><button class="tg" id="ghost" aria-pressed="true">Whole neck</button><button class="tg" id="backing" aria-pressed="true">Backing</button></div></div>
+  <div class="f">Options<div class="pills"><button class="tg" id="sound" aria-pressed="true">Sound</button><button class="tg" id="click" aria-pressed="false">Click</button><button class="tg" id="ghost" aria-pressed="true">Whole neck</button><button class="tg" id="backing" aria-pressed="true">Backing</button><button class="tg" id="vib" aria-pressed="true">Vibrato</button></div></div>
   <div class="f">Guitar Pro tab<div class="pills"><button id="open">Open tab file</button><button id="demoBtn" class="sc">Demo tab</button><button id="back" class="so">Back to scales</button></div></div>
   <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" hidden>
  </footer>
@@ -151,11 +152,11 @@ const DEMO = `\\title "Pentatonic run" \\artist "Demo tab" \\tempo 96
 :8 5.6 8.6 5.5 7.5 5.4 7.4 5.3 7.3 |
 :8 5.2 8.2 5.1 8.1 :4 (5.1 5.2) (7.3 7.4) |
 :8 8.1 5.1 8.2 5.2 7.3 5.3 7.4 5.4 |
-:4 7.5 5.5 :2 (5.6 7.5 7.4) |
+:4 7.5 5.5 :2 7.4{vw} |
 :8 8.6 10.6 7.5 10.5 7.4 10.4 7.3 9.3 |
-:8 8.2 10.2 8.1 10.1 :4 (10.1 10.2) r |
+:8 8.2 10.2 8.1 10.1 :2 10.2{v} |
 :16 12.1 10.1 8.1 10.1 12.1 10.1 8.1 10.1 :8 10.2 8.2 9.3 7.3 |
-:4 7.4 5.4 :2 (5.6 7.5 7.4) |
+:4 7.4 5.4 :2 (5.6{vw} 7.5{vw} 7.4{vw}) |
 \\track "Bass" \\tuning (G2 D2 A1 E1) \\instrument 34
 :8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 | :8 1.4 1.4 1.4 1.4 1.4 1.4 3.3 1.4 | :8 3.4 3.4 3.4 3.4 3.4 3.4 5.3 3.4 | :8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 |
 :8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 | :8 1.4 1.4 1.4 1.4 1.4 1.4 3.3 1.4 | :8 3.4 3.4 3.4 3.4 3.4 3.4 5.3 3.4 | :4 5.4 5.4 :2 5.4 |
@@ -174,7 +175,7 @@ const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
 const pegU = i => -48 - i * Math.min(24, 144 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'note', view:'3d', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true};
+const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'note', view:'3d', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true};
 let st = {...DEF};
 let mode = 'scale', song = null, songWin = {min:1, max:4};
 let M = null, steps = [], cur = 0, curOn = 0, lastShape = -1, tabBy = [], prevCur = -1, tabX = 0;
@@ -273,7 +274,7 @@ function syncControls() {
   const r = $('#bpm');
   if (mode === 'song') { r.min = 25; r.max = 200; r.value = st.speed; $('#bpmOut').textContent = st.speed + '%'; $('#tempoLab').textContent = 'Speed'; }
   else { r.min = 40; r.max = 220; r.value = st.bpm; $('#bpmOut').textContent = st.bpm; $('#tempoLab').textContent = 'Tempo'; }
-  for (const k of ['sound','click','ghost','backing']) $('#' + k).setAttribute('aria-pressed', st[k]);
+  for (const k of ['sound','click','ghost','backing','vib']) $('#' + k).setAttribute('aria-pressed', st[k]);
   const tones = Object.entries(TONES).map(([k, t]) => [k, t.name]);
   if (mode === 'song') tones.unshift(['file', 'From the file']);
   $('#tone').innerHTML = tones.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
@@ -351,11 +352,18 @@ function buildTab() {
   let ps = -1;
   steps.forEach((s, i) => {
     if (mode === 'scale' && st.shape === 'all' && s.shape !== ps) { ps = s.shape; h += `<text class="mk" x="${s.x + 8}" y="${top - 16}">Shape ${ps + 1}</text>`; }
+    for (const n of s.ns) if (n.vib) h += `<path class="vib" style="stroke:${PC_COL[n.pc]}" d="${wave(s.x - 6, s.x + Math.max(22, (s.durT || 240) * TPX - 10), y(n.s) - 13, n.vib === 2 ? 4 : 2.5)}"/>`;
     for (const n of s.ns) h += `<text class="t" data-i="${i}" x="${s.x}" y="${y(n.s)}" style="fill:${PC_COL[n.pc]};color:${PC_COL[n.pc]}">${n.dead ? 'x' : n.tie ? `(${n.f})` : n.f}</text>`;
   });
   $('#tg').innerHTML = h;
   tabBy = steps.map(() => []);
   document.querySelectorAll('#tg text[data-i]').forEach(e => tabBy[+e.dataset.i].push(e));
+}
+// a wavy line, as tab marks vibrato
+function wave(x0, x1, y, a) {
+  let d = `M${x0} ${y}`;
+  for (let x = x0, k = 0; x < x1; x += 4, k++) d += ` Q${x + 2} ${y + (k % 2 ? a : -a)} ${x + 4} ${y}`;
+  return d;
 }
 const setCls = (i, c) => { for (const e of tabBy[i] || []) e.setAttribute('class', c); };
 function tabClasses() {
@@ -432,7 +440,8 @@ function selectTrack(k) {
     for (const n of b.notes) {
       const s = n.string - 1; if (s < 0 || s >= NS || n.fret < 0) continue;
       const f = n.fret + tr.capo, midi = OPEN[s] + f, pc = ((midi % 12) + 12) % 12;
-      e.ns.push({s, f, midi, pc, name: SHARP[pc], tie: n.isTieDestination, dead: n.isDead, key: s * 100 + f});
+      const vib = n.vibrato || (n.isTieDestination && n.tieOrigin?.vibrato) || b.vibrato || 0;
+      e.ns.push({s, f, midi, pc, name: SHARP[pc], tie: n.isTieDestination, dead: n.isDead, vib, key: s * 100 + f});
     }
   }
   steps = [...byTick.values()].filter(e => e.ns.length).sort((a, b) => a.tick - b.tick);
@@ -448,7 +457,7 @@ function selectTrack(k) {
   afterSteps();
   applySongTone(false);
   if (!apiFailed && window.alphaTab) {
-    try { if (!api) makeApi(window.alphaTab); api.renderScore(song.score, [tr.index]); }
+    try { if (!api) makeApi(window.alphaTab); applyVibrato(); api.renderScore(song.score, [tr.index]); }
     catch (e) { apiFailed = true; msg(`The song player could not start (${e?.message || e}). Playing the guitar part on its own.`, true); }
   }
 }
@@ -545,11 +554,19 @@ function pluckBuf(midi) {
   bufs.set(key, buf); return buf;
 }
 // mono: a lead line, so each note cuts the one before (keeps the distortion clean)
-function playNote(midi, t, dur = 0, vol = 0.5, mono = false) {
+// vib: 1 slight, 2 wide. It sets in after a moment, as a player's does.
+function playNote(midi, t, dur = 0, vol = 0.5, mono = false, vib = 0) {
   if (!st.sound) return;
   const src = ac.createBufferSource(), gn = ac.createGain();
   src.buffer = pluckBuf(midi); gn.gain.value = vol;
   src.connect(gn).connect(gtrIn); src.start(t);
+  if (vib && st.vib && src.detune) {
+    const lfo = ac.createOscillator(), depth = ac.createGain(), end = t + (dur || 3) + 0.2;
+    lfo.frequency.value = vib === 2 ? 5.2 : 5.8;
+    depth.gain.setValueAtTime(0, t); depth.gain.setValueAtTime(0, t + 0.1);
+    depth.gain.linearRampToValueAtTime(vib === 2 ? 70 : 35, t + 0.3);
+    lfo.connect(depth).connect(src.detune); lfo.start(t); lfo.stop(end);
+  }
   if (mono) { lastVoice?.gain.setTargetAtTime(0, t, 0.015); lastVoice = gn; }
   if (dur) { gn.gain.setValueAtTime(vol, t + dur); gn.gain.linearRampToValueAtTime(0, t + dur + 0.08); src.stop(t + dur + 0.1); }
 }
@@ -633,7 +650,7 @@ function sched() {
   while (nextT < ac.currentTime + 0.12) {
     const s = steps[nextI], [ni, g, nx] = after(nextI);
     const vol = 0.5 / Math.sqrt(Math.max(1, s.ns.length));
-    for (const n of s.ns) if (!n.tie && !n.dead) playNote(n.midi, nextT, mode === 'song' ? Math.max(0.12, s.dur * 100 / st.speed) : 0, vol, mode === 'scale');
+    for (const n of s.ns) if (!n.tie && !n.dead) playNote(n.midi, nextT, mode === 'song' ? Math.max(0.12, s.dur * 100 / st.speed) : 0, vol, mode === 'scale', mode === 'scale' ? 1 : n.vib);
     if (mode === 'scale' && nextI % st.sub === 0) backingBeat(nextT);
     if (st.click) {
       if (mode === 'scale' ? nextI % st.sub === 0 : s.tick % 960 === 0)
@@ -713,6 +730,13 @@ function applyMix() {
   api.metronomeVolume = st.click ? 1 : 0;
   api.playbackSpeed = st.speed / 100;
   applyRange();
+}
+function applyVibrato() {
+  if (!api || !song) return;
+  const v = api.settings.player.vibrato, cycle = Math.round(960 * song.tempo / 60 / 5.5);
+  v.noteSlightLength = cycle; v.noteWideLength = Math.round(cycle * 1.15);
+  v.noteSlightAmplitude = st.vib ? 1.2 : 0; v.noteWideAmplitude = st.vib ? 2.2 : 0;
+  api.updateSettings();
 }
 function applyRange() {
   if (!usingApi()) return;
@@ -882,7 +906,9 @@ function draw(t) {
   const lab = n => n.dead ? '×' : st.label === 'fret' ? String(n.f) : st.label === 'iv' && n.deg ? ivLabel(n.deg) : n.name;
   const dot = (n, r0, alpha, current) => {
     const u = noteU(n.f); if (u > uEnd) return;
-    const p = P(u, strA(n.s, u)); if (!p) return;
+    const shake = current && st.vib && (n.vib || (mode === 'scale' && age > 0.12)) && !reduce
+      ? Math.sin(age * Math.PI * 2 * 5.5) * (n.vib === 2 ? 2.6 : 1.5) * Math.min(1, age / 0.25) : 0;
+    const p = P(u, strA(n.s, u) + shake); if (!p) return;
     const col = n.dead ? '#9aa1b2' : PC_COL[n.pc];
     let r = r0 * p[2];
     if (current) {
@@ -980,6 +1006,10 @@ $('#bpm').oninput = e => {
   else { st.bpm = +e.target.value; $('#bpmOut').textContent = st.bpm; }
   if (usingApi()) api.playbackSpeed = st.speed / 100;
   updateText(); save(); snap();
+};
+$('#vib').onclick = () => {
+  st.vib = !st.vib; $('#vib').setAttribute('aria-pressed', st.vib); save(); snap();
+  if (usingApi()) { applyVibrato(); api.loadMidiForScore(); }
 };
 $('#tone').onchange = e => {
   if (mode === 'song') { st.songTone = e.target.value; applySongTone(true); }
