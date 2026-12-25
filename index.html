@@ -183,7 +183,8 @@ const wide = () => Math.max(1, 1 + (NS - 6) * 0.16);
 const hw = u => (21.5 + Math.max(0, u) / pos(FRETS) * 6.5) * 1.15 * wide();
 const strA = (s, u) => (-1 + 2 * s / (NS - 1)) * (hw(u) - 3.8);
 const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
-const pegU = i => -48 - i * Math.min(24, 144 / Math.max(1, NS - 1));
+// tuner posts in a line on the bass side; the lowest string's tuner is nearest the nut, so the strings fan out without crossing
+const pegU = i => -50 - i * Math.min(23, 132 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1, colors:'string'};
@@ -954,7 +955,7 @@ function camTarget() {
     return {u: (lo + hi) / 2 + 6, S: Math.min(W, visH * 1.5) / (span * 0.8 + 70 * wide()), th: 36 * D2R, ph: -50 * D2R, cx: W > 700 ? 0.6 : 0.56, cy: visH * 0.62 / H};
   }
   // flat views frame the notes plus two frets either side (and the headstock near the nut)
-  const lo = pos(Math.max(0, b.min - 1)) - (b.min <= 1 ? 30 : 0), hi = pos(Math.min(FRETS, b.max + 1));
+  const lo = pos(Math.max(0, b.min - 1)) - (b.min <= 1 ? 70 : 0), hi = pos(Math.min(FRETS, b.max + 1));
   const span = Math.max(hi - lo, 105), mid = (lo + hi) / 2, nw = 2 * hw(mid);
   if (st.view === 'horizontal') return {u: mid, S: Math.min(W * 0.94 / span, visH * 0.6 / nw), th: -90 * D2R, ph: 0, cx: 0.5, cy: visH * 0.52 / H};
   return {u: mid, S: Math.min(visH * 0.98 / span, W * 0.5 / nw), th: 0, ph: 0, cx: W < 700 ? 0.64 : 0.5, cy: visH * 0.5 / H};
@@ -980,7 +981,23 @@ function seg(u0, a0, u1, a1, z = 0) {
   const p = P(u0, a0, z), q = P(u1, a1, z); if (!p || !q) return false;
   g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); return true;
 }
-const HEAD = [[-2,-24],[-40,-30],[-120,-33],[-178,-30],[-196,-14],[-190,6],[-160,14],[-110,18],[-60,26],[-30,30],[-2,24]];
+// headstock outline through these points (u, a in mm; a < 0 is the bass side, where the tuners sit), smoothed with a Catmull-Rom curve
+const HEAD_CTRL = [[0, 24.7], [-26, 26.5], [-72, 17], [-140, 11.5], [-186, 8.5], [-203, -4], [-200, -25], [-178, -33.5], [-60, -34], [-24, -28.5], [0, -24.7]];
+function smooth(pts, n = 8) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)));
+    }
+  }
+  out.push(pts.at(-1));
+  return out;
+}
+const HEAD = smooth(HEAD_CTRL);
+const TRUSS = smooth([[-6, 3.2], [-16, 4.2], [-30, 6.5], [-36, 0], [-30, -6.5], [-16, -4.2], [-6, -3.2]], 5);
+const POST_A = -23.5;
 
 const ACC = '#1fcfb2', ACC_HI = '#6ff8e0';
 // rosewood grain, drawn once and laid on the flat views
@@ -1014,22 +1031,41 @@ function draw(t) {
   const step = steps[cur], age = t - curOn, wd = wide();
   const accent = colOf;
   const board = [[0, -hw(0)], [uEnd, -hw(uEnd)], [uEnd, hw(uEnd)], [0, hw(0)]];
-  const head = HEAD.map(([u, a]) => [u, a * wd]);
+  const head = HEAD.map(([u, a]) => [u, a * wd]), postA = POST_A * wd;
+  const chrome = (p, r) => {
+    const rg = g.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.35, 0, p[0], p[1], r);
+    rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.45, '#c3c9d0'); rg.addColorStop(1, '#4f555d');
+    return rg;
+  };
 
   // neck shadow, underside, headstock in gloss black with chrome tuners
   g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 34; g.fillStyle = '#0b0705';
   poly(board, flat ? 0 : 16); g.fill(); poly(head, flat ? 0 : 12); g.fill(); g.restore();
   const hg = g.createLinearGradient(0, 0, W, H * 0.4);
   hg.addColorStop(0, '#30343b'); hg.addColorStop(0.45, '#0b0c0f'); hg.addColorStop(1, '#1d2025');
-  g.fillStyle = hg; poly(head); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.2; g.stroke();
+  // tuner keys stick out past the bass-side edge
   for (let i = 0; i < NS; i++) {
-    const p = P(pegU(i), -22 * wd); if (!p) continue;
-    const rg = g.createRadialGradient(p[0] - p[2], p[1] - p[2], 0, p[0], p[1], 5 * p[2]);
-    rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.5, '#b9c0c8'); rg.addColorStop(1, '#5d636b');
-    g.fillStyle = rg; g.beginPath(); g.arc(p[0], p[1], 4.8 * p[2], 0, 7); g.fill();
-    g.fillStyle = '#2a2d31'; g.beginPath(); g.arc(p[0], p[1], 1.6 * p[2], 0, 7); g.fill();
+    const sh = [P(pegU(i), postA), P(pegU(i), -40 * wd)]; if (sh.some(x => !x)) continue;
+    g.strokeStyle = '#8d939b'; g.lineWidth = Math.max(2, 2.2 * sh[1][2]); g.beginPath(); g.moveTo(sh[0][0], sh[0][1]); g.lineTo(sh[1][0], sh[1][1]); g.stroke();
+    const kp = P(pegU(i), -42.5 * wd), r = 4.6 * kp[2];
+    g.fillStyle = chrome(kp, r); g.beginPath(); g.ellipse(kp[0], kp[1], r, r * 0.72, cam.th, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke();
   }
+  // gloss black face with a bevelled edge
+  g.fillStyle = hg; poly(head); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = Math.max(1, 0.9 * cam.S); g.stroke();
+  g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = Math.max(1, 0.4 * cam.S); g.stroke();
+  const sheen = g.createLinearGradient(0, 0, W, 0);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.5, 'rgba(255,255,255,.07)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sheen; poly(head); g.fill();
+  // tuner washers, and a truss rod cover by the nut
+  for (let i = 0; i < NS; i++) {
+    const p = P(pegU(i), postA); if (!p) continue;
+    g.fillStyle = '#7b8189'; g.beginPath(); g.arc(p[0], p[1], 4.4 * p[2], 0, 7); g.fill();
+    g.fillStyle = '#2b2f34'; g.beginPath(); g.arc(p[0], p[1], 3.5 * p[2], 0, 7); g.fill();
+  }
+  g.fillStyle = '#121316'; poly(TRUSS.map(([u, a]) => [u, a * wd])); g.fill();
+  g.strokeStyle = 'rgba(236,230,214,.75)'; g.lineWidth = Math.max(1, 0.5 * cam.S); g.stroke();
 
   // fretboard: grain texture on the flat views, a gradient in 3D
   g.save(); poly(board); g.clip();
@@ -1097,7 +1133,7 @@ function draw(t) {
   const lit = new Map(step.ns.map(n => [n.s, n]));
   for (let s = 0; s < NS; s++) {
     const gauge = 1.25 - s * (0.8 / Math.max(1, NS - 1)), wound = s < NS / 2;
-    if (seg(0, strA(s, 0), pegU(NS - 1 - s), -22 * wd)) { g.strokeStyle = 'rgba(214,218,224,.6)'; g.lineWidth = Math.max(0.8, gauge * 0.55 * cam.S); g.stroke(); }
+    if (seg(0, strA(s, 0), pegU(s), postA + 1.6)) { g.strokeStyle = 'rgba(214,218,224,.7)'; g.lineWidth = Math.max(0.8, gauge * 0.55 * cam.S); g.stroke(); }
     const n = lit.get(s), gm = n && geo.get(n), on = gm && !n.dead && !gm.wait;
     const pts = on && gm.u > 0 ? [[0, strA(s, 0)], [gm.u, gm.a], [uEnd, strA(s, uEnd)]] : [[0, strA(s, 0)], [uEnd, strA(s, uEnd)]];
     const pp = pts.map(([u, a]) => P(u, a));
@@ -1114,6 +1150,14 @@ function draw(t) {
       g.save(); g.globalAlpha = Math.max(0.4, 1 - gm.age * 1.2) * short; g.strokeStyle = accent(n); g.lineWidth = Math.max(2.5, gauge * 1.1 * cam.S);
       g.shadowColor = accent(n); g.shadowBlur = 14; line(); g.stroke(); g.restore();
     }
+  }
+
+  // tuner posts on top of the strings wound round them
+  for (let i = 0; i < NS; i++) {
+    const p = P(pegU(i), postA); if (!p) continue;
+    const r = 2.5 * p[2];
+    g.fillStyle = chrome(p, r); g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill();
+    g.fillStyle = '#1b1d20'; g.fillRect(p[0] - r * 0.7, p[1] - r * 0.12, r * 1.4, r * 0.24);
   }
 
   // light beams: from each sounding note down its string to the tab
