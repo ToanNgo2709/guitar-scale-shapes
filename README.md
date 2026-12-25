@@ -10,6 +10,10 @@ Press **Open tab file** (or drop a file on the page) to play a Guitar Pro file (
 
 The whole song plays with alphaTab's synthesizer and its General MIDI SoundFont, so drums, bass and the other parts are the backing. Turn **Backing** off to hear only the track you practise, and use **Guitar tone** to play that track through the page's own guitar and amp instead (overdrive, distortion, clean, acoustic). The neck and tab follow the track picked under **Track**.
 
+## Playing along with the record
+
+Set **Audio** to **Original (YouTube)** and paste a link to the song on YouTube: the video plays in a small window and the tab and neck follow it, at the chosen speed and around the loop. To line them up, play the video to where the tab's first bar begins and press **Tab starts here** (− and + nudge it). If the recording drifts from the tab's tempo, press **S** on the first beat of a bar while it plays: the tab is pinned to the video there, and stretched between the pinned bars. The link and the sync are remembered for each song in this browser. Some videos can't be played outside YouTube; another upload of the song usually can.
+
 ## Playing techniques
 
 Every Guitar Pro technique is marked on the tab and animated on the neck, and the current ones are named under the song title: bends (with release and pre-bend), slides (shift, legato, in and out), hammer-ons, pull-offs, tapping, harmonics (natural, artificial, pinch, tap, semi, feedback), palm mute, let ring, staccato, ghost notes, accents, trills, tremolo picking, whammy bar, pick strokes, strums and arpeggios, slap, pop, grace notes, fade-in, vibrato and dead notes. Open `index.html#demo` for a short tour of them.

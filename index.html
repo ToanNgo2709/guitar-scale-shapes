@@ -75,6 +75,16 @@ input[type=range]{width:130px;accent-color:var(--acc);height:44px}
 .tg[aria-pressed=false]{color:var(--mute)}
 #open{background:#1c2232;border-color:#3a4562}
 body.song .sc,body:not(.song) .so{display:none}
+.yt{position:absolute;right:0;top:4px;z-index:3;width:min(372px,100%);padding:8px;border-radius:14px;background:rgba(9,20,26,.92);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px}
+.yt[hidden],.yt [hidden],body:not(.song) .yt{display:none!important}
+.ytBox{aspect-ratio:16/9;min-height:200px;border-radius:8px;overflow:hidden;background:#000}
+.ytBox iframe,.ytBox>div{width:100%;height:100%;border:0;display:block}
+.yt form{display:flex;gap:6px}
+.yt form input{flex:1;font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px}
+.yt .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.yt .row button,.yt form button{min-height:36px;padding:0 10px;font-size:14px;font-weight:700;border-radius:10px}
+.yt .info{font-size:13px;color:var(--mute);line-height:1.35}
+.yt .info b{color:var(--ink)}
 @media(max-width:760px){
  body{overflow:auto}
  .app{height:auto;min-height:100%}
@@ -105,11 +115,25 @@ body.song .sc,body:not(.song) .so{display:none}
    <div class="ph" id="ph"></div>
    <div class="prog" id="prog"></div>
   </section>
+  <aside class="yt" id="yt" hidden aria-label="Original recording">
+   <div class="ytBox" id="ytBox" hidden><div id="ytPlayer"></div></div>
+   <form id="ytForm"><input id="ytUrl" type="url" placeholder="Paste a YouTube link to the song" aria-label="YouTube link"><button>Load</button></form>
+   <div class="row" id="ytSync" hidden>
+    <button id="ytStart" title="Play the video to where the tab's first bar begins, then press this">Tab starts here</button>
+    <button id="ytEarly" title="Move the tab earlier" aria-label="Tab earlier">−</button>
+    <button id="ytLate" title="Move the tab later" aria-label="Tab later">+</button>
+    <button id="ytPin" title="While the video plays, press on the first beat of any bar to line the tab up there">Sync bar (S)</button>
+    <button id="ytReset" title="Forget the bars synced so far">Reset</button>
+    <button id="ytChange">Change video</button>
+   </div>
+   <div class="info" id="ytInfo"></div>
+  </aside>
  </section>
  <footer>
   <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pi"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
   <div class="f sc">Shape<div class="pills" id="pills"></div></div>
   <label class="f so">Track<select id="track"></select></label>
+  <label class="f so">Audio<select id="audio"><option value="synth">Synth</option><option value="yt">Original (YouTube)</option></select></label>
   <div class="f"><span id="tempoLab">Tempo</span><div class="bpm"><input type="range" id="bpm" min="40" max="220" step="1" value="100"><output id="bpmOut">100</output></div></div>
   <div class="f so">Loop bars<div class="bpm"><input type="number" id="la" min="1" value="1" aria-label="First bar"><span>to</span><input type="number" id="lb" min="1" value="1" aria-label="Last bar"></div></div>
   <label class="f sc">Key<select id="root"></select></label>
@@ -187,7 +211,7 @@ const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
 const pegU = i => -50 - i * Math.min(21, 108 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1, colors:'string'};
+const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1, colors:'string', audio:'synth'};
 let st = {...DEF};
 let mode = 'scale', song = null, songWin = {min:1, max:4};
 let M = null, steps = [], cur = 0, curOn = 0, lastShape = -1, tabBy = [], prevCur = -1, tabX = 0;
@@ -541,6 +565,8 @@ function loadScore(score, file) {
   $('#track').innerHTML = tracks.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const firstWithNotes = tracks.findIndex(t => t.staff.bars.some(b => b.voices.some(v => v.beats.some(x => x.notes.length))));
   selectTrack(Math.max(0, firstWithNotes));
+  $('#audio').value = st.audio;
+  if (ytOn()) ytForSong(); else ytShow();
 }
 
 function selectTrack(k) {
@@ -898,8 +924,9 @@ function hush() {
   setTimeout(() => old.disconnect(), 200);
   voices = ac.createGain(); voices.connect(gtrIn); lastVoice = null;
 }
-function stopAll() { stop(); if (api && apiPlaying) api.stop(); }
+function stopAll() { stop(); if (api && apiPlaying) api.stop(); ytPause(); }
 function toggle() {
+  if (ytOn()) { ytToggle(); return; }
   if (usingApi()) {
     if (ownLead()) ensureAudio();
     if (!api.isReadyForPlayback) { msg('The instrument sounds are still loading…'); return; }
@@ -913,7 +940,7 @@ function toggle() {
 const AT_BASE = 'https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/';
 let api = null, apiFailed = false, apiPlaying = false;
 const usingApi = () => mode === 'song' && !!api && !apiFailed;
-const isPlaying = () => usingApi() ? apiPlaying : playing;
+const isPlaying = () => ytOn() ? yt.playing : usingApi() ? apiPlaying : playing;
 function makeApi(at) {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
@@ -982,9 +1009,172 @@ const now = () => performance.now() / 1000;
 function jump(i) {
   cur = Math.max(0, Math.min(steps.length - 1, i)); curOn = now();
   calcWin(); updateOverlay();
-  if (usingApi()) api.tickPosition = steps[cur].tick;
+  if (ytOn()) ytSeek(s2v(steps[cur].t) + 0.002);
+  else if (usingApi()) api.tickPosition = steps[cur].tick;
   else if (playing) restartSched();
 }
+
+// ---------- the original recording: a YouTube video drives the tab ----------
+// Video time maps to tab time through pins (a bar's start in the tab, the moment it starts in the video),
+// straight between pins and along the nearest pair beyond them, so a recording that drifts from the tab's tempo still lines up.
+const yt = {player: null, ready: false, id: '', pins: [{s: 0, v: 0}], playing: false, rate: 1, rep: -1, repAt: 0, est: 0};
+const ytOn = () => mode === 'song' && st.audio === 'yt';
+let ytApi = null;
+function loadYT() {
+  return ytApi ??= new Promise((ok, no) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); ok(window.YT); };
+    const el = document.createElement('script');
+    el.src = 'https://www.youtube.com/iframe_api';
+    el.onerror = () => { ytApi = null; no(new Error('could not reach YouTube')); };
+    document.head.appendChild(el);
+  });
+}
+function ytIdOf(text) {
+  text = text.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  try {
+    const u = new URL(text.includes('://') ? text : 'https://' + text), h = u.hostname.replace(/^(www|m|music)\./, '');
+    if (h === 'youtu.be') return u.pathname.slice(1, 12);
+    if (h.endsWith('youtube.com') || h.endsWith('youtube-nocookie.com')) {
+      const v = u.searchParams.get('v'); if (v) return v.slice(0, 11);
+      const m = /\/(embed|shorts|live|v)\/([\w-]{11})/.exec(u.pathname); if (m) return m[2];
+    }
+  } catch {}
+  return '';
+}
+function interp(p, from, to, x) {
+  if (!p.length) return x;
+  let i = 0; while (i < p.length - 2 && p[i + 1][from] <= x) i++;
+  const a = p[i], b = p[i + 1], k = b && b[from] !== a[from] ? (b[to] - a[to]) / (b[from] - a[from]) : 1;
+  return a[to] + (x - a[from]) * k;
+}
+const v2s = v => interp(yt.pins, 'v', 's', v), s2v = x => interp(yt.pins, 's', 'v', x);
+// tab time to tick: song.secs only goes one way, so search it
+function tickAtSecs(x) {
+  let lo = 0, hi = song.endTick;
+  if (x <= 0) return 0;
+  for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (song.secs(m) < x) lo = m; else hi = m; }
+  return lo;
+}
+const songKey = () => `${song.title}|${song.artist}|${song.bars.length}`;
+function ytStore(put) {
+  let all = {}; try { all = JSON.parse(localStorage.getItem('scaleShapes.yt')) || {}; } catch {}
+  if (!put) return all[songKey()];
+  all[songKey()] = {id: yt.id, pins: yt.pins};
+  try { localStorage.setItem('scaleShapes.yt', JSON.stringify(all)); } catch {}
+}
+// the player's clock moves in steps, so run between its reports
+function ytNow() {
+  if (!yt.ready) return 0;
+  const v = yt.player.getCurrentTime() || 0, t = now();
+  // just after a seek the player still reports the old time for a moment
+  if (yt.pend != null) {
+    if (Math.abs(v - yt.pend) < 0.5 || t - yt.pendAt > 1.5) yt.pend = null;
+    else return yt.est = yt.pend + (yt.playing ? (t - yt.pendAt) * yt.rate : 0);
+  }
+  if (v !== yt.rep) { yt.rep = v; yt.repAt = t; }
+  let e = yt.playing ? v + (t - yt.repAt) * yt.rate : v;
+  if (yt.playing && e < yt.est && yt.est - e < 0.2) e = yt.est;
+  return yt.est = e;
+}
+function ytSeek(v) {
+  if (!yt.ready) return;
+  v = Math.max(0, v); yt.player.seekTo(v, true); yt.rep = -1; yt.est = v; yt.pend = v; yt.pendAt = now();
+}
+function ytPause() { if (yt.ready && yt.playing) yt.player.pauseVideo(); }
+function ytToggle() {
+  if (!yt.ready) { msg(yt.id ? 'The video is still loading…' : 'Paste a YouTube link to the song first.'); return; }
+  if (yt.playing) { yt.player.pauseVideo(); return; }
+  if (api && apiPlaying) api.pause();
+  stop();
+  const x = v2s(ytNow()), a = song.secs(song.bars[song.A - 1]), b = song.secs(loopEndTick());
+  if (x < a - 0.05 && !(song.A === 1 && x > -60) || x >= b) ytSeek(s2v(a));
+  yt.player.playVideo();
+}
+function ytRate() {
+  if (!yt.ready) return;
+  const want = st.speed / 100, rates = yt.player.getAvailablePlaybackRates?.() || [1];
+  const r = rates.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1);
+  yt.player.setPlaybackRate(r); yt.rate = r;
+  if (Math.abs(r - want) > 0.01) msg(`YouTube plays this video at ${Math.round(r * 100)}% at the closest.`);
+}
+function ytVolume() { if (yt.ready) st.sound ? yt.player.unMute() : yt.player.mute(); }
+const fmtT = v => `${v < 0 ? '−' : ''}${Math.floor(Math.abs(v) / 60)}:${(Math.abs(v) % 60).toFixed(2).padStart(5, '0')}`;
+function ytShow() {
+  const on = ytOn();
+  $('#yt').hidden = !on;
+  if (!on) return;
+  const has = !!yt.id;
+  $('#ytBox').hidden = !has; $('#ytSync').hidden = !has || !yt.ready; $('#ytForm').hidden = has && !yt.changing;
+  const n = yt.pins.length;
+  $('#ytInfo').innerHTML = !has ? 'Plays the song\'s recording from YouTube and moves the tab along with it.'
+    : !yt.ready ? 'Loading the video…'
+    : `Bar 1 at <b>${fmtT(s2v(0))}</b>${n > 1 ? ` · ${n} bars synced` : ''}. Play the video to where the tab starts and press <b>Tab starts here</b>; if it drifts later on, press <b>S</b> on the first beat of a bar.`;
+}
+async function ytLoad(id) {
+  yt.id = id; yt.changing = false; yt.ready = false; ytShow();
+  try {
+    const YT = await loadYT();
+    if (yt.player) { yt.player.cueVideoById(id); yt.ready = true; ytShow(); return; }
+    yt.player = new YT.Player('ytPlayer', {
+      videoId: id, width: '100%', height: '100%',
+      playerVars: {playsinline: 1, rel: 0, ...(location.protocol.startsWith('http') ? {origin: location.origin} : {})},
+      events: {
+        onReady: () => { yt.ready = true; ytRate(); ytVolume(); ytShow(); },
+        onStateChange: e => {
+          yt.playing = e.data === 1; yt.rep = -1;
+          if (yt.playing) { if (api && apiPlaying) api.pause(); stop(); }
+          playIcon();
+        },
+        onPlaybackRateChange: e => { yt.rate = e.data; },
+        onError: e => msg(e.data === 101 || e.data === 150
+          ? 'This video\'s owner does not let it play on other sites. Try another upload of the song, such as a lyric video.'
+          : 'YouTube could not play this video. Check the link.', true),
+      },
+    });
+  } catch (e) { msg(`Could not load the video: ${e?.message || e}`, true); }
+}
+function ytForSong() {
+  const saved = ytStore();
+  yt.pins = saved?.pins?.length ? saved.pins : [{s: 0, v: 0}];
+  if (saved?.id && saved.id !== yt.id) ytLoad(saved.id);
+  else if (!saved?.id) { yt.id = ''; ytPause(); }
+  ytShow();
+}
+function setAudio(v) {
+  st.audio = v; $('#audio').value = v; save(); snap();
+  if (v === 'yt') { if (api && apiPlaying) api.pause(); stop(); ytForSong(); }
+  else ytPause();
+  ytShow(); playIcon();
+}
+function shiftPins(d) { for (const p of yt.pins) p.v += d; ytStore(true); ytShow(); }
+function ytPin() {
+  if (!ytOn() || !yt.ready) return;
+  const v = ytNow(), x = v2s(v);
+  let best = 0, bd = 1e9;
+  song.bars.forEach((tk, i) => { const d = Math.abs(song.secs(tk) - x); if (d < bd) { bd = d; best = i; } });
+  const bs = song.secs(song.bars[best]);
+  yt.pins = yt.pins.filter(p => Math.abs(p.s - bs) > 1e-6 && (p.s < bs ? p.v < v : p.v > v));
+  yt.pins.push({s: bs, v}); yt.pins.sort((a, b) => a.s - b.s);
+  ytStore(true); ytShow();
+  msg(`Bar ${best + 1} synced at ${fmtT(v)}.`);
+  setTimeout(() => { if ($('#msg').textContent.startsWith('Bar ')) msg(''); }, 1800);
+}
+$('#audio').onchange = e => setAudio(e.target.value);
+$('#ytForm').onsubmit = e => {
+  e.preventDefault();
+  const id = ytIdOf($('#ytUrl').value);
+  if (!id) { msg('That does not look like a YouTube link.', true); return; }
+  if (id !== yt.id) yt.pins = [{s: 0, v: 0}];
+  ytLoad(id); ytStore(true); msg('');
+};
+$('#ytStart').onclick = () => { if (yt.ready) shiftPins(ytNow() - s2v(0)); };
+$('#ytEarly').onclick = () => shiftPins(-0.05);
+$('#ytLate').onclick = () => shiftPins(0.05);
+$('#ytPin').onclick = ytPin;
+$('#ytReset').onclick = () => { yt.pins = [{s: 0, v: s2v(0)}]; ytStore(true); ytShow(); };
+$('#ytChange').onclick = () => { yt.changing = !yt.changing; $('#ytUrl').value = yt.id ? 'https://youtu.be/' + yt.id : ''; ytShow(); };
 
 // ---------- neck drawing ----------
 const cv = $('#neck'), g = cv.getContext('2d');
@@ -1361,7 +1551,18 @@ function frame() {
   const t = now(), dt = Math.min(0.1, t - lastT); lastT = t;
   if (steps.length && W) {
     let x = steps[cur].x;
-    if (usingApi()) {
+    if (ytOn()) {
+      if (yt.ready) {
+        let sx = v2s(ytNow());
+        if (yt.playing && !(song.A === 1 && song.B === song.bars.length)) {
+          const a = song.secs(song.bars[song.A - 1]), b = song.secs(loopEndTick());
+          if (sx >= b) { ytSeek(s2v(a)); sx = a; }
+        }
+        const tk = tickAtSecs(sx), i = stepAt(tk);
+        x = tk * TPX + CW / 2;
+        if (i !== cur && (yt.playing || Math.abs(steps[i].t - steps[cur].t) > 0.01)) { cur = i; curOn = t; calcWin(); updateOverlay(); }
+      }
+    } else if (usingApi()) {
       const nx = steps[cur + 1];
       if (apiPlaying && nx) x += (nx.x - x) * Math.min(1, (t - curOn) / ((nx.t - steps[cur].t) * 100 / st.speed));
     } else if (playing && ac) {
@@ -1410,6 +1611,7 @@ $('#bpm').oninput = e => {
   if (mode === 'song') { st.speed = +e.target.value; $('#bpmOut').textContent = st.speed + '%'; }
   else { st.bpm = +e.target.value; $('#bpmOut').textContent = st.bpm; }
   if (usingApi()) api.playbackSpeed = st.speed / 100;
+  if (mode === 'song') ytRate();
   updateText(); save(); snap();
 };
 $('#vib').onclick = () => {
@@ -1421,7 +1623,7 @@ $('#tone').onchange = e => {
   else st.tone = e.target.value;
   applyTone(); save(); snap();
 };
-for (const k of ['sound','click','ghost','backing']) $('#' + k).onclick = () => { st[k] = !st[k]; $('#' + k).setAttribute('aria-pressed', st[k]); applyMix(); save(); snap(); };
+for (const k of ['sound','click','ghost','backing']) $('#' + k).onclick = () => { st[k] = !st[k]; $('#' + k).setAttribute('aria-pressed', st[k]); applyMix(); ytVolume(); save(); snap(); };
 $('#pills').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   set('shape', b.dataset.k === 'all' ? 'all' : +b.dataset.k, b.dataset.k !== 'all' ? +b.dataset.k : steps[cur]?.shape);
@@ -1430,7 +1632,7 @@ $('#play').onclick = toggle;
 $('#open').onclick = () => $('#file').click();
 $('#file').onchange = e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ''; };
 $("#demoBtn").onclick = openDemo;
-$('#back').onclick = () => { stopAll(); rebuild(null); };
+$('#back').onclick = () => { stopAll(); rebuild(null); ytShow(); };
 $('#track').onchange = e => { selectTrack(+e.target.value); };
 const loopInput = () => {
   const n = song.bars.length;
@@ -1462,6 +1664,7 @@ function shiftShape(d) {
 addEventListener('keydown', e => {
   if (e.target.closest('select,input') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space') { if (e.target.closest('button')) return; e.preventDefault(); toggle(); }
+  else if ((e.key === 's' || e.key === 'S') && ytOn()) { e.preventDefault(); ytPin(); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); shiftShape(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); shiftShape(-1); }
   else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -1470,6 +1673,7 @@ addEventListener('keydown', e => {
     if (mode === 'song') st.speed = Math.max(25, Math.min(200, st.speed + d));
     else st.bpm = Math.max(40, Math.min(220, st.bpm + d));
     syncControls(); updateText(); save(); snap();
+    if (mode === 'song') ytRate();
   }
 });
 cv.addEventListener('pointerdown', e => {
