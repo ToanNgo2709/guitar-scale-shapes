@@ -1,0 +1,8 @@
+Guitar samples from tonejs-instruments by Nicholas Brosowsky
+https://github.com/nbrosowsky/tonejs-instruments
+Licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+el/  electric guitar, recorded by Karoryfer Samples (edited by tonejs-instruments)
+ac/  acoustic guitar, University of Iowa Electronic Music Studios (edited by tonejs-instruments)
+
+The files are used unchanged; ac/ holds a subset of the notes.
