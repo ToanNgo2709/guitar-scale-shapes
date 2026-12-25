@@ -4,53 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scale shapes on guitar</title>
-<meta name="claude:search" content="An interactive guitar practice app that shows scale shapes, such as the five minor pentatonic boxes, on a glowing 3D guitar neck, and plays Guitar Pro tab files the same way with their backing tracks. Press play to hear each note in an electric lead tone over drums and bass while a tab strip scrolls under a playhead and the current notes light up on the fretboard. Pick the key, scale, shape and tempo, or open a .gp file and loop bars at a slower speed. Similar to a scale trainer, tab player or fretboard visualizer.">
+<meta name="claude:search" content="An interactive guitar practice app that shows scale shapes, such as the five minor pentatonic boxes, on an upright guitar neck with glowing notes and light beams, and plays Guitar Pro tab files the same way with their backing tracks. Press play to hear each note in an electric lead tone over drums and bass while a tab strip scrolls under a playhead and the current notes light up on the fretboard. Pick the key, scale, shape and tempo, or open a .gp file and loop bars at a slower speed. Similar to a scale trainer, tab player or fretboard visualizer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#07080d;--ink:#eef1f7;--mute:#939bb0;--panel:#121522;--line:#262c3e;--acc:#2bc4e8;--warm:#ff9a4a}
+:root{color-scheme:dark;--bg:#071015;--ink:#eef3f5;--mute:#93a3ad;--panel:#0f1c22;--line:#22343d;--acc:#1fcfb2;--hi:#6ff8e0;--warm:#f2c14e}
 :root[data-theme=light]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:radial-gradient(110% 75% at 72% 62%,#1d1834 0%,#0c0d16 55%,#06070b 100%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
-.app{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;max-width:1320px;margin:0 auto;padding:14px max(16px,3vw) 12px;gap:10px}
+body{background:radial-gradient(55% 40% at 50% 16%,rgba(96,160,178,.38),transparent 72%) fixed,radial-gradient(70% 55% at 12% 72%,rgba(40,72,84,.45),transparent 70%) fixed,radial-gradient(60% 50% at 92% 80%,rgba(120,90,60,.22),transparent 70%) fixed,linear-gradient(#0e1f28,#08131a 55%,#0b0c0d) fixed,var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;max-width:1320px;margin:0 auto;padding:14px max(16px,3vw) 12px;gap:10px}
 header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:800}
 header p{margin:4px 0 0;color:var(--mute);font-weight:600}
 .keys{color:var(--mute);font-size:13px}
 .keys b{color:var(--ink);font-weight:600}
-.tab{position:relative;height:172px;border:1.5px solid rgba(255,164,90,.6);border-radius:16px;background:rgba(9,11,18,.85);box-shadow:0 0 26px rgba(255,140,60,.16);overflow:hidden;cursor:pointer}
-.lab{position:absolute;left:0;top:0;bottom:0;width:36px;z-index:2;background:linear-gradient(90deg,rgba(9,11,18,1) 70%,rgba(9,11,18,0))}
-.lab span{position:absolute;left:12px;font-weight:800;font-size:14px;transform:translateY(-50%)}
+.tab{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(780px,100%);height:156px;z-index:2;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(9,20,26,.8);box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;cursor:pointer}
+.lab{position:absolute;left:0;top:0;bottom:0;width:40px;z-index:2;background:linear-gradient(90deg,rgba(9,20,26,1) 70%,rgba(9,20,26,0))}
+.lab span{position:absolute;left:14px;font-weight:700;font-size:16px;color:#dfe7ec;transform:translateY(-50%)}
 #tabs{position:absolute;left:0;top:0;width:100%;height:100%}
-#tabs line.s{stroke:#3a4157;stroke-width:1}
-#tabs line.b{stroke:#5a6380;stroke-width:1.5}
-#tabs text{font:700 17px Archivo,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#090b12;stroke-width:7px}
-#tabs text.t{fill:#e9edf5!important}
-#tabs text.p{opacity:.75}
-#tabs text.c{font-size:22px;filter:drop-shadow(0 0 6px currentColor)}
+#tabs line.s{stroke:rgba(200,215,225,.32);stroke-width:1}
+#tabs line.b{stroke:rgba(200,215,225,.45);stroke-width:1.5}
+#tabs text{font:700 18px Archivo,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#0a161c;stroke-width:7px}
+#tabs text.t{fill:#f1f5f7!important}
+#tabs text.p{fill:#7f8e99!important;opacity:.7}
+#tabs text.c{fill:var(--hi)!important;font-size:23px;filter:drop-shadow(0 0 6px #1fcfb2)}
 #tabs text.mk{font:600 13px Archivo,system-ui,sans-serif;fill:var(--mute);text-anchor:start;stroke-width:0}
 #tabs text.tq{font:700 11px Archivo,system-ui,sans-serif;fill:#ffd6a8;stroke-width:4px;text-anchor:start}
 #tabs text.ln{font:700 12px Archivo,system-ui,sans-serif;fill:#ffd6a8;stroke-width:0}
 #tabs path.tk{fill:none;stroke:#c9d1e0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#tabs path.vib{fill:none;stroke-width:2;stroke-linecap:round}
+#tabs path.vib{stroke:#cfd8e3!important;fill:none;stroke-width:2;stroke-linecap:round}
 #tabs text.bn{font:600 12px Archivo,system-ui,sans-serif;fill:#6d7590;stroke-width:0}
-.ph{position:absolute;top:8px;bottom:8px;width:4px;margin-left:-2px;border-radius:2px;background:#ffd6a8;box-shadow:0 0 12px 2px rgba(255,170,90,.8);z-index:1}
-.prog{position:absolute;left:0;bottom:0;height:3px;background:var(--warm);box-shadow:0 0 8px var(--warm)}
-.stage{position:relative;min-height:260px}
+.ph{position:absolute;top:6px;bottom:6px;width:3px;margin-left:-1.5px;background:var(--warm);box-shadow:0 0 10px rgba(242,193,78,.8);z-index:1}
+.ph::before{content:'';position:absolute;top:-2px;left:-4.5px;border:6px solid transparent;border-top:8px solid var(--warm)}
+.prog{position:absolute;left:0;bottom:0;height:2px;background:var(--warm);opacity:.8}
+.stage{position:relative;min-height:320px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
-.ov{position:absolute;left:0;top:4px;pointer-events:none;max-width:min(560px,72%)}
-h2{font-size:clamp(40px,6.4vw,68px);line-height:1;margin:0;font-weight:800;font-stretch:115%;text-transform:uppercase;text-shadow:0 0 26px rgba(43,196,232,.4);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ov{position:absolute;left:0;top:4px;z-index:1;pointer-events:none;max-width:min(460px,46%)}
+h2{font-size:clamp(40px,6.4vw,68px);line-height:1;margin:0;font-weight:800;font-stretch:115%;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.8),0 0 26px rgba(31,207,178,.35);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 h2.song{font-size:clamp(28px,4.4vw,50px);text-transform:none;font-stretch:105%}
 .ov p{margin:6px 0 0;font-size:clamp(16px,1.8vw,20px);font-weight:600;color:#dfe4ee;text-shadow:0 1px 8px #000}
 .chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .chip{min-width:46px;height:46px;padding:0 8px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;border:1.5px solid #384059;background:rgba(14,17,27,.85);color:#c9d0de;transition:background .12s,box-shadow .12s,transform .12s}
 .chip.on{background:var(--c);border-color:#fff;color:#fff;box-shadow:0 0 20px var(--c);transform:scale(1.06)}
 .chip.rt{border-color:var(--c)}
-.chip.tq{height:34px;align-self:center;padding:0 12px;font-size:14px;font-weight:700;border-color:rgba(255,190,130,.7);color:#ffd6a8}
+.chip.tq{height:34px;align-self:center;padding:0 12px;font-size:14px;font-weight:700;border-color:rgba(242,193,78,.7);color:#ffe3a3}
 .chip.ch{background:#fff;color:#0b0d15;border-color:#fff}
-.msg{position:absolute;left:0;bottom:6px;max-width:min(520px,90%);padding:10px 14px;border-radius:12px;background:#121522ee;border:1px solid var(--line);font-weight:600}
+.msg{position:absolute;left:0;bottom:168px;z-index:3;max-width:min(520px,90%);padding:10px 14px;border-radius:12px;background:#121522ee;border:1px solid var(--line);font-weight:600}
 .msg.err{border-color:#ff4d5e;color:#ffd0d5}
 .msg:empty{display:none}
 .drop{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(6,7,11,.8);font-size:clamp(22px,3vw,32px);font-weight:800;border:3px dashed var(--acc)}
@@ -60,25 +61,28 @@ button,select,input[type=number]{font:inherit;font-size:16px;color:var(--ink);ba
 input[type=number]{width:76px;padding:0 8px;cursor:text}
 select{padding-right:8px;max-width:240px}
 button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#play{width:58px;height:58px;border-radius:50%;padding:0;background:var(--acc);border:0;color:#03141c;display:grid;place-items:center;box-shadow:0 0 22px rgba(43,196,232,.45)}
+#play{width:58px;height:58px;border-radius:50%;padding:0;background:var(--acc);border:0;color:#03140f;display:grid;place-items:center;box-shadow:0 0 22px rgba(31,207,178,.45)}
 #play svg{width:24px;height:24px}
 .pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pills button{min-width:44px;padding:0 12px;font-weight:700}
-.pills button.on{background:#14303c;border-color:var(--acc);color:#fff}
+.pills button.on{background:#123a36;border-color:var(--acc);color:#fff}
 .pills button.now{box-shadow:inset 0 -3px 0 var(--acc)}
 .f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
 .bpm{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
 .bpm output{font-weight:800;color:var(--ink);font-size:18px;min-width:3ch;text-align:right}
 input[type=range]{width:130px;accent-color:var(--acc);height:44px}
-.tg[aria-pressed=true]{background:#14303c;border-color:var(--acc);color:#fff}
+.tg[aria-pressed=true]{background:#123a36;border-color:var(--acc);color:#fff}
 .tg[aria-pressed=false]{color:var(--mute)}
 #open{background:#1c2232;border-color:#3a4562}
 body.song .sc,body:not(.song) .so{display:none}
 @media(max-width:760px){
  body{overflow:auto}
  .app{height:auto;min-height:100%}
- .stage{height:64vh}
- .tab{height:150px}
+ .stage{height:74vh}
+ .tab{height:138px}
+ .ov{max-width:44%}
+ h2{font-size:30px}
+ .msg{bottom:146px}
  .keys{display:none}
  input[type=range]{width:110px}
 }
@@ -91,16 +95,16 @@ body.song .sc,body:not(.song) .so{display:none}
   <div><h1 id="title">The 5 pentatonic shapes</h1><p id="sub">A minor pentatonic · 100 bpm</p></div>
   <div class="keys" id="keys"></div>
  </header>
- <section class="tab" id="tab" aria-label="Tab of the notes being played. Click to jump.">
-  <div class="lab" id="lab"></div>
-  <svg id="tabs" aria-hidden="true"><g id="tg"></g></svg>
-  <div class="ph" id="ph"></div>
-  <div class="prog" id="prog"></div>
- </section>
  <section class="stage">
   <canvas id="neck" tabindex="0" aria-label="Guitar neck showing the notes being played"></canvas>
   <div class="ov"><h2 id="shName">Shape 1</h2><p id="shDesc">Two notes a string. Starts on A.</p><div class="chips" id="chips"></div></div>
   <div class="msg" id="msg" role="status"></div>
+  <section class="tab" id="tab" aria-label="Tab of the notes being played. Click to jump.">
+   <div class="lab" id="lab"></div>
+   <svg id="tabs" aria-hidden="true"><g id="tg"></g></svg>
+   <div class="ph" id="ph"></div>
+   <div class="prog" id="prog"></div>
+  </section>
  </section>
  <footer>
   <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pi"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
@@ -113,8 +117,8 @@ body.song .sc,body:not(.song) .so{display:none}
   <label class="f sc">Order<select id="dir"><option value="updown">Up and down</option><option value="up">Up</option><option value="down">Down</option></select></label>
   <label class="f sc">Notes per beat<select id="per"><option value="1">Quarter notes</option><option value="2">8th notes</option><option value="3">Triplets</option><option value="4">16th notes</option></select></label>
   <label class="f">Guitar tone<select id="tone"></select></label>
-  <label class="f">Labels<select id="label"><option value="note">Note names</option><option value="iv">Intervals</option><option value="fret">Fret numbers</option></select></label>
-  <label class="f">View<select id="view"><option value="3d">3D neck</option><option value="flat">Flat diagram</option></select></label>
+  <label class="f">Labels<select id="label"><option value="auto">Auto</option><option value="note">Note names</option><option value="iv">Intervals</option><option value="fret">Fret numbers</option></select></label>
+  <label class="f">View<select id="view"><option value="vertical">Upright neck</option><option value="horizontal">Sideways neck</option><option value="3d">3D neck</option></select></label>
   <div class="f">Options<div class="pills"><button class="tg" id="sound" aria-pressed="true">Sound</button><button class="tg" id="click" aria-pressed="false">Click</button><button class="tg" id="ghost" aria-pressed="true">Whole neck</button><button class="tg" id="backing" aria-pressed="true">Backing</button><button class="tg" id="vib" aria-pressed="true">Vibrato</button></div></div>
   <div class="f">Guitar Pro tab<div class="pills"><button id="open">Open tab file</button><button id="demoBtn" class="sc">Demo tab</button><button id="back" class="so">Back to scales</button></div></div>
   <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" hidden>
@@ -179,7 +183,7 @@ const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
 const pegU = i => -48 - i * Math.min(24, 144 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'note', view:'3d', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true};
+const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'auto', view:'vertical', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true, vib:true, v2:1};
 let st = {...DEF};
 let mode = 'scale', song = null, songWin = {min:1, max:4};
 let M = null, steps = [], cur = 0, curOn = 0, lastShape = -1, tabBy = [], prevCur = -1, tabX = 0;
@@ -310,7 +314,7 @@ function updateOverlay() {
     $('#shDesc').textContent = `${song.artist ? song.artist + ' · ' : ''}${tr.name} · Bar ${s.bar + 1} of ${song.bars.length}`;
     const seen = new Set(), live = s.ns.filter(n => !n.dead && !seen.has(n.pc) && seen.add(n.pc));
     $('#chips').innerHTML = (s.chord ? `<div class="chip ch">${esc(s.chord)}</div>` : '') +
-      live.map(n => `<div class="chip on" style="--c:${PC_COL[n.pc]}">${n.name}</div>`).join('') +
+      live.map(n => `<div class="chip on" style="--c:var(--acc)">${n.name}</div>`).join('') +
       techNames(s).map(x => `<div class="chip tq">${x}</div>`).join('');
     return;
   }
@@ -422,9 +426,9 @@ function techSvg(n, x, y) {
 let tabH = 150;
 function buildTab() {
   tabH = $('#tab').clientHeight || 150;
-  const top = 44, gap = (tabH - top - 18) / (NS - 1);
+  const top = tabH < 150 ? 38 : 44, gap = (tabH - top - 16) / (NS - 1);
   const y = s => top + (NS - 1 - s) * gap;
-  $('#lab').innerHTML = OPEN.map((m, s) => `<span style="top:${y(s)}px;color:${strCol(s)}">${strName(s)}</span>`).join('');
+  $('#lab').innerHTML = OPEN.map((m, s) => `<span style="top:${y(s)}px">${strName(s)}</span>`).join('');
   const total = (steps.at(-1)?.x || 0) + 4000;
   let h = '';
   for (let s = 0; s < NS; s++) h += `<line class="s" x1="-2000" x2="${total}" y1="${y(s)}" y2="${y(s)}"/>`;
@@ -936,13 +940,17 @@ const viewBox = () => mode === 'song' ? songWin : M.shapes[steps[cur].shape];
 
 function camTarget() {
   const b = viewBox();
-  const lo = b.min <= 1 ? -12 : pos(b.min - 1), hi = pos(b.max);
-  const span = Math.max(hi - lo, 45) * wide() ** 0.5;
+  const visH = Math.max(140, H - $('#tab').offsetHeight - 14);
   if (st.view === '3d') {
-    const small = Math.min(W, H * 1.4);
-    return {u: (lo + hi) / 2 + 6, S: small / (span * 0.8 + 70 * wide()), th: 36 * D2R, ph: -50 * D2R, cx: W > 700 ? 0.6 : 0.56, cy: 0.64};
+    const lo = b.min <= 1 ? -12 : pos(b.min - 1), hi = pos(b.max);
+    const span = Math.max(hi - lo, 45) * wide() ** 0.5;
+    return {u: (lo + hi) / 2 + 6, S: Math.min(W, visH * 1.5) / (span * 0.8 + 70 * wide()), th: 36 * D2R, ph: -50 * D2R, cx: W > 700 ? 0.6 : 0.56, cy: visH * 0.62 / H};
   }
-  return {u: (lo + hi) / 2, S: Math.min(W * 0.9 / (span + 90), H * 0.5 / (62 * wide())), th: -90 * D2R, ph: 0, cx: 0.5, cy: 0.66};
+  // flat views frame the notes plus two frets either side (and the headstock near the nut)
+  const lo = pos(Math.max(0, b.min - 1)) - (b.min <= 1 ? 30 : 0), hi = pos(Math.min(FRETS, b.max + 1));
+  const span = Math.max(hi - lo, 105), mid = (lo + hi) / 2, nw = 2 * hw(mid);
+  if (st.view === 'horizontal') return {u: mid, S: Math.min(W * 0.94 / span, visH * 0.6 / nw), th: -90 * D2R, ph: 0, cx: 0.5, cy: visH * 0.52 / H};
+  return {u: mid, S: Math.min(visH * 0.98 / span, W * 0.5 / nw), th: 0, ph: 0, cx: W < 700 ? 0.64 : 0.5, cy: visH * 0.5 / H};
 }
 
 function P(u, a, z = 0) {
@@ -967,64 +975,94 @@ function seg(u0, a0, u1, a1, z = 0) {
 }
 const HEAD = [[-2,-24],[-40,-30],[-120,-33],[-178,-30],[-196,-14],[-190,6],[-160,14],[-110,18],[-60,26],[-30,30],[-2,24]];
 
+const ACC = '#1fcfb2', ACC_HI = '#6ff8e0';
+// rosewood grain, drawn once and laid on the flat views
+let woodTex = null;
+function makeWood() {
+  const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 2048;
+  const w = cvs.getContext('2d');
+  const gr = w.createLinearGradient(0, 0, 256, 0);
+  gr.addColorStop(0, '#170f0b'); gr.addColorStop(0.5, '#2b1c14'); gr.addColorStop(1, '#170f0b');
+  w.fillStyle = gr; w.fillRect(0, 0, 256, 2048);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 280; i++) {
+    const x0 = rnd() * 256, amp = rnd() * 3, ph = rnd() * 6, fq = 0.002 + rnd() * 0.006, dark = rnd() < 0.62;
+    w.strokeStyle = dark ? `rgba(0,0,0,${0.12 + rnd() * 0.25})` : `rgba(130,88,60,${0.05 + rnd() * 0.12})`;
+    w.lineWidth = 0.6 + rnd() * 2.2;
+    w.beginPath();
+    for (let y = 0; y <= 2048; y += 32) { const px = x0 + Math.sin(y * fq + ph) * amp; y ? w.lineTo(px, y) : w.moveTo(px, y); }
+    w.stroke();
+  }
+  return cvs;
+}
+const HW_MAX = () => hw(NECK_END) + 2;
+
 function draw(t) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.clearRect(0, 0, W, H);
   if (!steps.length || !W) return;
+  const flat = Math.abs(cam.ph) < 0.02;
   const c = Math.cos(cam.th), sp = -Math.sin(cam.ph);
   const uEnd = Math.min(NECK_END, cam.u + (sp > 0.01 ? (cam.dist * 0.72) / (Math.abs(c) * sp) : 1e5));
-  const B = viewBox(), step = steps[cur], age = t - curOn, wd = wide();
-
-  // underside and headstock
+  const step = steps[cur], age = t - curOn, wd = wide();
+  const accent = n => n.dead ? '#9aa1b2' : mode === 'song' ? ACC : PC_COL[n.pc];
   const board = [[0, -hw(0)], [uEnd, -hw(uEnd)], [uEnd, hw(uEnd)], [0, hw(0)]];
   const head = HEAD.map(([u, a]) => [u, a * wd]);
-  g.fillStyle = '#0a0605'; poly(board, 16); g.fill();
-  poly(head, 12); g.fill();
-  const hg = g.createLinearGradient(0, 0, W, H);
-  hg.addColorStop(0, '#d9a868'); hg.addColorStop(1, '#8a5a2e');
+
+  // neck shadow, underside, headstock in gloss black with chrome tuners
+  g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 34; g.fillStyle = '#0b0705';
+  poly(board, flat ? 0 : 16); g.fill(); poly(head, flat ? 0 : 12); g.fill(); g.restore();
+  const hg = g.createLinearGradient(0, 0, W, H * 0.4);
+  hg.addColorStop(0, '#30343b'); hg.addColorStop(0.45, '#0b0c0f'); hg.addColorStop(1, '#1d2025');
   g.fillStyle = hg; poly(head); g.fill();
-  g.strokeStyle = 'rgba(255,190,120,.5)'; g.lineWidth = 1.5; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.2; g.stroke();
   for (let i = 0; i < NS; i++) {
-    const p = P(pegU(i), -22 * wd);
-    if (!p) continue;
-    g.fillStyle = '#e4e7ec'; g.beginPath(); g.arc(p[0], p[1], 4.6 * p[2], 0, 7); g.fill();
-    g.fillStyle = '#7d828c'; g.beginPath(); g.arc(p[0], p[1], 2.2 * p[2], 0, 7); g.fill();
+    const p = P(pegU(i), -22 * wd); if (!p) continue;
+    const rg = g.createRadialGradient(p[0] - p[2], p[1] - p[2], 0, p[0], p[1], 5 * p[2]);
+    rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.5, '#b9c0c8'); rg.addColorStop(1, '#5d636b');
+    g.fillStyle = rg; g.beginPath(); g.arc(p[0], p[1], 4.8 * p[2], 0, 7); g.fill();
+    g.fillStyle = '#2a2d31'; g.beginPath(); g.arc(p[0], p[1], 1.6 * p[2], 0, 7); g.fill();
   }
 
-  // fretboard
-  const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#2b1e18'); bg.addColorStop(1, '#140d0a');
-  g.fillStyle = bg; poly(board); g.fill();
-
-  // current box
-  const lo = B.min === 0 ? -2 : pos(B.min - 1), hi = pos(B.max);
-  g.fillStyle = 'rgba(255,220,180,.06)';
-  poly([[lo, -hw(lo)], [hi, -hw(hi)], [hi, hw(hi)], [lo, hw(lo)]]); g.fill();
-
-  // inlays
-  g.fillStyle = 'rgba(230,225,215,.55)';
-  for (const f of [3,5,7,9,12,15,17,19,21,24]) {
-    if (pos(f) > uEnd) break;
-    const u = (pos(f) + pos(f - 1)) / 2;
-    for (const a of f % 12 === 0 ? [-12 * wd, 12 * wd] : [0]) { const p = P(u, a); if (p) { g.beginPath(); g.arc(p[0], p[1], 3.2 * p[2], 0, 7); g.fill(); } }
+  // fretboard: grain texture on the flat views, a gradient in 3D
+  g.save(); poly(board); g.clip();
+  if (flat) {
+    woodTex ||= makeWood();
+    const k = cam.S, s = Math.sin(cam.th), hm = HW_MAX();
+    const Aa = k * c, Au = -k * s, Ba = k * s, Bu = k * c;
+    const ex = cam.cx * W + k * s * cam.u, ey = cam.cy * H - k * c * cam.u;
+    const sa = 2 * hm / woodTex.width, su = NECK_END / woodTex.height;
+    g.setTransform(DPR * Aa * sa, DPR * Ba * sa, DPR * Au * su, DPR * Bu * su, DPR * (ex - Aa * hm), DPR * (ey - Ba * hm));
+    g.drawImage(woodTex, 0, 0);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  } else {
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#2b1c14'); bg.addColorStop(1, '#130c09');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
   }
-  // frets
+  g.restore();
+
+  // mother-of-pearl shark fin inlays
+  for (const f of [1,3,5,7,9,12,15,17,19,21,24]) {
+    const u0 = pos(f - 1), u1 = pos(f), gp = u1 - u0, top = u0 + gp * 0.13, bot = u1 - gp * 0.13;
+    if (top > uEnd) break;
+    const pts = [[top, -hw(top) + 3.2], [bot, -hw(bot) + 3.2], [bot, hw(bot) - 3.2]];
+    const p0 = P(top, -hw(top)), p1 = P(bot, hw(bot)); if (!p0 || !p1) continue;
+    const pg = g.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
+    pg.addColorStop(0, '#f6f8fa'); pg.addColorStop(0.35, '#cfe2ea'); pg.addColorStop(0.62, '#f3e6ef'); pg.addColorStop(1, '#dfe9ee');
+    g.globalAlpha = 0.9; g.fillStyle = pg; poly(pts); g.fill(); g.globalAlpha = 1;
+  }
+  // nickel fret wires
   for (let f = 1; f <= FRETS; f++) {
     const u = pos(f); if (u > uEnd) break;
-    const edge = f === B.max || f === B.min - 1;
+    const p = P(u, 0); if (!p) continue;
+    if (seg(u + 0.9, -hw(u), u + 0.9, hw(u))) { g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = Math.max(1, 1.1 * p[2]); g.stroke(); }
     if (!seg(u, -hw(u), u, hw(u))) continue;
-    const k = P(u, 0)[2];
-    if (edge) {
-      g.save(); g.strokeStyle = '#ffe2bf'; g.lineWidth = Math.max(2, 1.6 * k); g.shadowColor = 'rgba(255,160,80,.95)'; g.shadowBlur = 16; g.stroke(); g.restore();
-    } else { g.strokeStyle = '#b9b3aa'; g.lineWidth = Math.max(1, 0.9 * k); g.stroke(); }
+    g.strokeStyle = '#66625c'; g.lineWidth = Math.max(1.6, 1.8 * p[2]); g.stroke();
+    g.strokeStyle = '#f2f0ea'; g.lineWidth = Math.max(0.7, 0.6 * p[2]); g.stroke();
   }
-  // nut
-  if (seg(0, -hw(0), 0, hw(0))) { g.strokeStyle = '#efe6d2'; g.lineWidth = Math.max(2, 3 * P(0, 0)[2]); g.stroke(); }
-
-  // board edge glow
-  g.save(); g.strokeStyle = 'rgba(255,160,90,.75)'; g.lineWidth = 2; g.shadowColor = 'rgba(255,140,60,.9)'; g.shadowBlur = 18;
-  for (const sgn of [-1, 1]) if (seg(0, sgn * hw(0), uEnd, sgn * hw(uEnd))) g.stroke();
-  g.restore();
+  if (seg(0, -hw(0), 0, hw(0))) { g.strokeStyle = '#ece6d6'; g.lineWidth = Math.max(3, 3.2 * cam.S); g.stroke(); }
+  // cream binding
+  for (const sgn of [-1, 1]) if (seg(0, sgn * hw(0), uEnd, sgn * hw(uEnd))) { g.strokeStyle = '#e8e1cf'; g.lineWidth = Math.max(1.5, 1.4 * cam.S); g.stroke(); }
 
   // where each sounding note is right now: slides move it along the string, bends and vibrato push it across,
   // a strum lights the strings one after another
@@ -1048,59 +1086,77 @@ function draw(t) {
     geo.set(n, {u, a: strA(n.s, u) + da, al, wait: el < delay, age: na});
   }
 
-  // strings; the string of a sounding note glows and bends with it
+  // strings: wound and plain steel; a sounding string glows and bends with its note
   const lit = new Map(step.ns.map(n => [n.s, n]));
   for (let s = 0; s < NS; s++) {
-    const gauge = 1.25 - s * (0.8 / Math.max(1, NS - 1));
-    if (seg(0, strA(s, 0), pegU(NS - 1 - s), -22 * wd)) { g.strokeStyle = 'rgba(210,214,222,.55)'; g.lineWidth = Math.max(0.8, gauge * 0.55 * cam.S); g.stroke(); }
+    const gauge = 1.25 - s * (0.8 / Math.max(1, NS - 1)), wound = s < NS / 2;
+    if (seg(0, strA(s, 0), pegU(NS - 1 - s), -22 * wd)) { g.strokeStyle = 'rgba(214,218,224,.6)'; g.lineWidth = Math.max(0.8, gauge * 0.55 * cam.S); g.stroke(); }
     const n = lit.get(s), gm = n && geo.get(n), on = gm && !n.dead && !gm.wait;
     const pts = on && gm.u > 0 ? [[0, strA(s, 0)], [gm.u, gm.a], [uEnd, strA(s, uEnd)]] : [[0, strA(s, 0)], [uEnd, strA(s, uEnd)]];
     const pp = pts.map(([u, a]) => P(u, a));
     if (pp.some(x => !x)) continue;
     const line = () => { g.beginPath(); pp.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
-    line(); g.strokeStyle = s < NS / 2 ? '#cdb892' : '#dfe3ea'; g.lineWidth = Math.max(0.8, gauge * 0.6 * cam.S); g.stroke();
+    const lw = Math.max(1, gauge * 0.62 * cam.S);
+    line(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = lw + 1.5; g.stroke();
+    g.strokeStyle = wound ? '#bfae90' : '#d9dee4'; g.lineWidth = lw; g.stroke();
+    if (wound && lw > 2) { g.setLineDash([0.8, 1.6]); g.strokeStyle = 'rgba(60,45,30,.55)'; g.stroke(); g.setLineDash([]); }
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(0.5, lw * 0.28); g.stroke();
     if (on) {
       const short = n.stac || n.pm ? Math.max(0.15, 1 - gm.age * 4) : 1;
-      g.save(); g.globalAlpha = Math.max(0.35, 1 - gm.age * 1.5) * short; g.strokeStyle = PC_COL[n.pc]; g.lineWidth = Math.max(2, gauge * 1.1 * cam.S);
-      g.shadowColor = PC_COL[n.pc]; g.shadowBlur = 14; line(); g.stroke(); g.restore();
+      g.save(); g.globalAlpha = Math.max(0.4, 1 - gm.age * 1.2) * short; g.strokeStyle = accent(n); g.lineWidth = Math.max(2.5, gauge * 1.1 * cam.S);
+      g.shadowColor = accent(n); g.shadowBlur = 14; line(); g.stroke(); g.restore();
     }
   }
 
-  // fret numbers
-  const side = st.view === '3d' ? 1 : -1;
+  // light beams: from each sounding note down its string to the tab
+  for (const n of step.ns) {
+    const gm = geo.get(n); if (n.dead || gm.wait) continue;
+    const p = P(gm.u, gm.a), q = P(uEnd, strA(n.s, uEnd)); if (!p || !q) continue;
+    const bm = g.createLinearGradient(p[0], p[1], q[0], q[1]);
+    bm.addColorStop(0, accent(n)); bm.addColorStop(1, accent(n) + '00');
+    g.save(); g.globalAlpha = n.stac || n.pm ? Math.max(0.2, 1 - gm.age * 3) : 0.85;
+    g.strokeStyle = bm; g.lineWidth = Math.max(3, 1.3 * cam.S); g.shadowColor = accent(n); g.shadowBlur = 12;
+    g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.restore();
+  }
+
+  // fret numbers beside the neck; the frets being played light up
+  const side = st.view === 'horizontal' ? -1 : 1, hot = new Set(step.ns.map(n => n.f));
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const f of [1,3,5,7,9,12,15,17,19,21,24]) {
+  for (let f = 1; f <= FRETS; f++) {
     const u = (pos(f) + pos(f - 1)) / 2; if (u > uEnd) break;
-    const p = P(u, side * (hw(u) + 10)); if (!p) continue;
-    g.fillStyle = f >= B.min && f <= B.max ? 'rgba(255,255,255,.8)' : 'rgba(170,178,196,.5)';
-    g.font = `700 ${Math.max(12, 5 * p[2])}px Archivo,system-ui,sans-serif`;
+    const p = P(u, side * (hw(u) + 9)); if (!p) continue;
+    const on = hot.has(f);
+    g.fillStyle = on ? ACC_HI : 'rgba(190,200,208,.55)';
+    g.font = `${on ? 800 : 600} ${Math.max(12, (on ? 5.2 : 4.2) * p[2])}px Archivo,system-ui,sans-serif`;
     g.fillText(f, p[0], p[1]);
   }
 
   // notes
   hits = [];
-  const lab = n => n.dead ? '×' : st.label === 'fret' ? String(n.f) : st.label === 'iv' && n.deg ? ivLabel(n.deg) : n.name;
+  const labMode = st.label === 'auto' ? (mode === 'song' ? 'fret' : 'note') : st.label;
+  const lab = n => n.dead ? '×' : labMode === 'fret' ? String(n.f) : labMode === 'iv' && n.deg ? ivLabel(n.deg) : n.name;
   const shape = (n, x, y, r) => {
     g.beginPath();
     if (n.harm) { g.moveTo(x, y - r * 1.2); g.lineTo(x + r * 1.2, y); g.lineTo(x, y + r * 1.2); g.lineTo(x - r * 1.2, y); g.closePath(); }
     else g.arc(x, y, r, 0, 7);
   };
-  const dot = (n, r0, alpha, current, gm) => {
+  // kind: cur (sounding), next (coming up), ring (still ringing), shape (scale box), ghost (rest of the neck)
+  const dot = (n, kind, gm, alpha = 1) => {
     const u = gm ? gm.u : n.harm === 1 ? pos(n.f) : noteU(n.f); if (u > uEnd) return;
     const p = P(u, gm ? gm.a : strA(n.s, u)); if (!p) return;
-    const col = n.dead ? '#9aa1b2' : PC_COL[n.pc], na = gm ? gm.age : age;
-    let r = r0 * p[2];
+    const col = accent(n), na = gm ? gm.age : age;
+    let r = kind === 'ghost' ? Math.max(4, 3.2 * p[2]) : Math.max(9, 4.6 * p[2]);
     alpha *= (n.ghost ? 0.55 : 1) * (gm ? gm.al : 1);
-    if (current) {
-      r *= 1.25;
+    if (kind === 'cur') {
+      r *= 1.18;
       const short = n.stac || n.pm ? Math.max(0.2, 1 - na * 4) : 1;
-      const gl = g.createRadialGradient(p[0], p[1], r * 0.5, p[0], p[1], r * 3.4);
-      gl.addColorStop(0, col + 'aa'); gl.addColorStop(1, col + '00');
-      g.globalAlpha = short * alpha; g.fillStyle = gl; g.beginPath(); g.arc(p[0], p[1], r * 3.4, 0, 7); g.fill(); g.globalAlpha = 1;
+      const gl = g.createRadialGradient(p[0], p[1], r * 0.6, p[0], p[1], r * 3.2);
+      gl.addColorStop(0, col + 'b0'); gl.addColorStop(1, col + '00');
+      g.globalAlpha = short * alpha; g.fillStyle = gl; g.beginPath(); g.arc(p[0], p[1], r * 3.2, 0, 7); g.fill(); g.globalAlpha = 1;
       const ra = n.acc ? 0.9 : 0.6;
       if (!reduce && na < ra) {
         g.strokeStyle = `rgba(255,255,255,${(1 - na / ra) * 0.9})`; g.lineWidth = n.acc ? 3.5 : 2;
-        g.beginPath(); g.arc(p[0], p[1], r * (1.2 + na * 2.6), 0, 7); g.stroke();
+        g.beginPath(); g.arc(p[0], p[1], r * (1.2 + na * 2.4), 0, 7); g.stroke();
       }
       if (step.trem && !reduce) {
         const k = (na % 0.11) / 0.11;
@@ -1109,24 +1165,27 @@ function draw(t) {
       }
     }
     g.globalAlpha = alpha;
-    g.fillStyle = current ? '#ffffff' : col; shape(n, p[0], p[1], r); g.fill();
-    if (current) { g.fillStyle = col; shape(n, p[0], p[1], r * 0.8); g.fill(); }
+    let fill = col, ring = 'rgba(255,255,255,.85)', ink = '#fff';
+    if (kind === 'next') { fill = 'rgba(6,18,22,.88)'; ring = col; ink = col; }
+    else if (kind === 'ring') { fill = 'rgba(150,162,172,.42)'; ring = 'rgba(255,255,255,.35)'; ink = 'rgba(255,255,255,.75)'; }
+    else if (kind === 'ghost') { g.globalAlpha = alpha * 0.32; ring = null; }
+    else if (kind === 'shape') ring = 'rgba(255,255,255,.55)';
+    g.fillStyle = fill; shape(n, p[0], p[1], r); g.fill();
     if (n.pm) { g.fillStyle = 'rgba(0,0,0,.35)'; shape(n, p[0], p[1], r); g.fill(); }
-    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = Math.max(1, r * 0.09);
-    shape(n, p[0], p[1], r); g.stroke();
-    if (n.root && alpha > 0.5) { g.lineWidth = Math.max(1.5, r * 0.1); g.strokeStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], r * 1.3, 0, 7); g.stroke(); }
-    if (r > 6) {
+    if (ring) { g.strokeStyle = ring; g.lineWidth = kind === 'cur' ? 2.2 : 1.6; shape(n, p[0], p[1], r); g.stroke(); }
+    if (n.root && mode === 'scale' && kind !== 'ghost') { g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], r * 1.32, 0, 7); g.stroke(); }
+    if (kind !== 'ghost' || r > 7) {
       const L = lab(n);
-      g.fillStyle = '#fff'; g.font = `800 ${r * (L.length > 2 ? 0.75 : 1)}px Archivo,system-ui,sans-serif`;
-      g.fillText(L, p[0], p[1] + r * 0.05);
+      g.fillStyle = ink; g.font = `800 ${r * (L.length > 2 ? 0.78 : 1.02)}px Archivo,system-ui,sans-serif`;
+      g.fillText(L, p[0], p[1] + r * 0.06);
     }
-    const bd = current && badge(n);
+    const bd = kind === 'cur' && badge(n);
     if (bd) {
-      g.font = `800 ${Math.max(12, r * 0.72)}px Archivo,system-ui,sans-serif`;
-      const w = g.measureText(bd).width + 12, hh = Math.max(18, r * 1.05), by = p[1] - r * 2.2;
-      g.fillStyle = 'rgba(10,12,20,.88)'; g.strokeStyle = col; g.lineWidth = 1.5;
-      g.beginPath(); g.roundRect(p[0] - w / 2, by - hh / 2, w, hh, hh / 2); g.fill(); g.stroke();
-      g.fillStyle = '#fff'; g.fillText(bd, p[0], by + 1);
+      g.font = `800 ${Math.max(12, r * 0.7)}px Archivo,system-ui,sans-serif`;
+      const w = g.measureText(bd).width + 12, hh = Math.max(18, r * 1.05), bx = p[0] + r * 1.9 * side, by = p[1] - r * 1.5;
+      g.fillStyle = 'rgba(8,16,20,.9)'; g.strokeStyle = col; g.lineWidth = 1.5;
+      g.beginPath(); g.roundRect(bx - w / 2, by - hh / 2, w, hh, hh / 2); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.fillText(bd, bx, by + 1);
     }
     g.globalAlpha = 1;
     hits.push({x: p[0], y: p[1], r: Math.max(r, 14), n});
@@ -1138,35 +1197,35 @@ function draw(t) {
       if (steps[j].t - step.t > 3) break;
       for (const n of steps[j].ns) if (!drawn.has(n.key)) { drawn.add(n.key); next.push([n, k]); }
     }
-    if (st.ghost) for (const n of song.used.values()) if (!drawn.has(n.key)) dot(n, 3.4, 0.2, false);
-    for (let i = next.length - 1; i >= 0; i--) dot(next[i][0], 4.2, Math.max(0.3, 0.95 - next[i][1] * 0.09), false);
+    if (st.ghost) for (const n of song.used.values()) if (!drawn.has(n.key)) dot(n, 'ghost');
     // notes from earlier beats that are still sounding (held notes, let ring)
     const songNow = step.t + el;
     for (let j = cur - 1; j >= 0 && j >= cur - 12; j--) {
       const sj = steps[j];
       for (const n of sj.ns) {
         if (n.dead || drawn.has(n.key)) continue;
-        const end = sj.t + (n.lr ? Math.max(sj.dur, 3) : sj.dur);
-        if (end > songNow) { drawn.add(n.key); dot(n, 4.2, 0.35 + 0.5 * (end - songNow) / Math.max(0.1, end - sj.t), false); }
+        const end = sj.t + Math.max(n.lr ? Math.max(sj.dur, 3) : sj.dur, 0.45);
+        if (end > songNow) { drawn.add(n.key); dot(n, 'ring', null, 0.4 + 0.6 * (end - songNow) / Math.max(0.1, end - sj.t)); }
       }
     }
+    for (let i = next.length - 1; i >= 0; i--) dot(next[i][0], 'next', null, Math.max(0.3, 0.9 - next[i][1] * 0.1));
   } else {
     const sh = M.shapes[step.shape];
     const inShape = new Set(sh.notes.map(n => n.s * 100 + n.f));
-    if (st.ghost) for (const n of M.ghosts) if (!inShape.has(n.key)) dot(n, 3.4, 0.22, false);
-    for (const n of sh.notes) if (!curKeys.has(n.s * 100 + n.f)) dot(n, 4.4, 1, false);
+    if (st.ghost) for (const n of M.ghosts) if (!inShape.has(n.key)) dot(n, 'ghost');
+    for (const n of sh.notes) if (!curKeys.has(n.s * 100 + n.f)) dot(n, 'shape');
   }
   for (const n of step.ns) {
     const gm = geo.get(n);
-    if (gm.wait) { dot(n, 4.2, 0.5, false); continue; }
+    if (gm.wait) { dot(n, 'next'); continue; }
     if ((n.sOut || n.sIn) && seg(noteU(n.sIn ? Math.max(0, n.f + (n.sIn === 1 ? -4 : 4)) : n.f), strA(n.s, 0), gm.u, gm.a)) {
-      g.save(); g.globalAlpha = 0.6; g.strokeStyle = PC_COL[n.pc]; g.lineWidth = Math.max(3, 2.4 * cam.S); g.lineCap = 'round'; g.stroke(); g.restore();
+      g.save(); g.globalAlpha = 0.6; g.strokeStyle = accent(n); g.lineWidth = Math.max(4, 2.6 * cam.S); g.lineCap = 'round'; g.stroke(); g.restore();
     }
     if (n.trill != null) {
       const m2 = OPEN[n.s] + n.trill, pc2 = m2 % 12;
-      dot({s: n.s, f: n.trill, pc: pc2, name: SHARP[pc2], key: -1}, 4, Math.sin(age * Math.PI * 2 * 7) > 0 ? 0.95 : 0.25, false);
+      dot({s: n.s, f: n.trill, pc: pc2, name: SHARP[pc2], key: -1}, 'next', null, Math.sin(age * Math.PI * 2 * 7) > 0 ? 0.95 : 0.25);
     }
-    dot(n, 4.4, 1, true, gm);
+    dot(n, 'cur', gm);
   }
 }
 
@@ -1194,7 +1253,7 @@ function frame() {
     cam.init = true;
     draw(t);
     tabClasses();
-    const tw = $('#tab').clientWidth, px = Math.round(tw * (tw < 600 ? 0.3 : 0.26));
+    const tw = $('#tab').clientWidth, px = Math.round(tw * (tw < 600 ? 0.24 : 0.2));
     tabX = px - x;
     $('#ph').style.left = px + 'px';
     $('#tg').setAttribute('transform', `translate(${tabX},0)`);
@@ -1304,7 +1363,10 @@ addEventListener('drop', e => {
 });
 
 function start(d) {
-  st = {...DEF, ...loadLS(), ...(d?.st || {})};
+  const ls = loadLS();
+  if (!ls.v2) { delete ls.view; delete ls.label; }   // new look: start everyone on the upright neck
+  st = {...DEF, ...ls, ...(d?.st || {})};
+  if (!['vertical', 'horizontal', '3d'].includes(st.view)) st.view = 'vertical';
   rebuild(null);
   snap();
   requestAnimationFrame(frame);
