@@ -8,4 +8,8 @@ Open `index.html` in a browser â€” no build step. Controls: Space play/pause, â†
 
 Press **Open tab file** (or drop a file on the page) to play a Guitar Pro file (.gp3, .gp4, .gp5, .gpx, .gp) or MusicXML the same way: the tab scrolls, the notes light up on the neck, and you can pick the track, slow it down and loop a range of bars. Files are read in the browser with [alphaTab](https://www.alphatab.net/) and never uploaded. Open `index.html#demo` for a sample tab.
 
-Repeats in the score are played straight through, once.
+The whole song plays with alphaTab's synthesizer and its General MIDI SoundFont, so drums, bass and the other parts are the backing. Turn **Backing** off to hear only the track you practise, and use **Guitar tone** to swap that track's instrument (overdrive, distortion, clean, acoustic). The neck and tab follow the track picked under **Track**.
+
+## Sound in scale mode
+
+Scales play in an electric lead tone (a plucked-string synth through drive, a cabinet filter and delay) over a drum, bass and chord backing that follows a four-bar progression in the chosen key. **Backing** turns it off.

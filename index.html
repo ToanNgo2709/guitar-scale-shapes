@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scale shapes on guitar</title>
-<meta name="claude:search" content="An interactive guitar practice app that shows scale shapes, such as the five minor pentatonic boxes, on a glowing 3D guitar neck, and plays Guitar Pro tab files the same way. Press play to hear each note while a tab strip scrolls under a playhead and the current notes light up on the fretboard. Pick the key, scale, shape and tempo, or open a .gp file and loop bars at a slower speed. Similar to a scale trainer, tab player or fretboard visualizer.">
+<meta name="claude:search" content="An interactive guitar practice app that shows scale shapes, such as the five minor pentatonic boxes, on a glowing 3D guitar neck, and plays Guitar Pro tab files the same way with their backing tracks. Press play to hear each note in an electric lead tone over drums and bass while a tab strip scrolls under a playhead and the current notes light up on the fretboard. Pick the key, scale, shape and tempo, or open a .gp file and loop bars at a slower speed. Similar to a scale trainer, tab player or fretboard visualizer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
@@ -107,9 +107,10 @@ body.song .sc,body:not(.song) .so{display:none}
   <label class="f sc">Scale<select id="scale"></select></label>
   <label class="f sc">Order<select id="dir"><option value="updown">Up and down</option><option value="up">Up</option><option value="down">Down</option></select></label>
   <label class="f sc">Notes per beat<select id="per"><option value="1">Quarter notes</option><option value="2">8th notes</option><option value="3">Triplets</option><option value="4">16th notes</option></select></label>
+  <label class="f">Guitar tone<select id="tone"></select></label>
   <label class="f">Labels<select id="label"><option value="note">Note names</option><option value="iv">Intervals</option><option value="fret">Fret numbers</option></select></label>
   <label class="f">View<select id="view"><option value="3d">3D neck</option><option value="flat">Flat diagram</option></select></label>
-  <div class="f">Options<div class="pills"><button class="tg" id="sound" aria-pressed="true">Sound</button><button class="tg" id="click" aria-pressed="false">Click</button><button class="tg" id="ghost" aria-pressed="true">Whole neck</button></div></div>
+  <div class="f">Options<div class="pills"><button class="tg" id="sound" aria-pressed="true">Sound</button><button class="tg" id="click" aria-pressed="false">Click</button><button class="tg" id="ghost" aria-pressed="true">Whole neck</button><button class="tg" id="backing" aria-pressed="true">Backing</button></div></div>
   <div class="f">Guitar Pro tab<div class="pills"><button id="open">Open tab file</button><button id="demoBtn" class="sc">Demo tab</button><button id="back" class="so">Back to scales</button></div></div>
   <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml" hidden>
  </footer>
@@ -144,8 +145,9 @@ const SCALES = {
   harm: {name:'harmonic minor', short:'harmonic minor', iv:'1 2 b3 4 5 b6 7', minor:1},
 };
 const WORD = ['zero','One','Two','Three'];
-// An original practice riff in A minor pentatonic, written in alphaTex (alphaTab's text tab format).
+// An original practice riff in A minor pentatonic over Am–F–G, written in alphaTex (alphaTab's text tab format).
 const DEMO = `\\title "Pentatonic run" \\artist "Demo tab" \\tempo 96
+\\track "Lead guitar" \\instrument 30
 :8 5.6 8.6 5.5 7.5 5.4 7.4 5.3 7.3 |
 :8 5.2 8.2 5.1 8.1 :4 (5.1 5.2) (7.3 7.4) |
 :8 8.1 5.1 8.2 5.2 7.3 5.3 7.4 5.4 |
@@ -153,7 +155,13 @@ const DEMO = `\\title "Pentatonic run" \\artist "Demo tab" \\tempo 96
 :8 8.6 10.6 7.5 10.5 7.4 10.4 7.3 9.3 |
 :8 8.2 10.2 8.1 10.1 :4 (10.1 10.2) r |
 :16 12.1 10.1 8.1 10.1 12.1 10.1 8.1 10.1 :8 10.2 8.2 9.3 7.3 |
-:4 7.4 5.4 :2 (5.6 7.5 7.4)`;
+:4 7.4 5.4 :2 (5.6 7.5 7.4) |
+\\track "Bass" \\tuning (G2 D2 A1 E1) \\instrument 34
+:8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 | :8 1.4 1.4 1.4 1.4 1.4 1.4 3.3 1.4 | :8 3.4 3.4 3.4 3.4 3.4 3.4 5.3 3.4 | :8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 |
+:8 5.4 5.4 5.4 5.4 5.4 5.4 7.4 5.4 | :8 1.4 1.4 1.4 1.4 1.4 1.4 3.3 1.4 | :8 3.4 3.4 3.4 3.4 3.4 3.4 5.3 3.4 | :4 5.4 5.4 :2 5.4 |
+\\track "Drums" \\instrument percussion \\clef neutral \\articulation defaults
+${Array(7).fill(':8 (KickHit HiHatClosed) HiHatClosed (SnareHit HiHatClosed) HiHatClosed (KickHit HiHatClosed) (KickHit HiHatClosed) (SnareHit HiHatClosed) HiHatOpen |').join('\n')}
+:4 (KickHit CrashMediumHit) SnareHit :2 (KickHit CrashMediumHit)`;
 
 // neck geometry, in mm
 const SCALE_LEN = 648;
@@ -166,7 +174,7 @@ const noteU = f => f === 0 ? -7 : pos(f) - (pos(f) - pos(f - 1)) * 0.42;
 const pegU = i => -48 - i * Math.min(24, 144 / Math.max(1, NS - 1));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'note', view:'3d', sound:true, click:false, ghost:true, speed:100};
+const DEF = {root:9, scale:'minpent', shape:'all', dir:'updown', bpm:100, sub:2, label:'note', view:'3d', sound:true, click:false, ghost:true, speed:100, tone:'lead', songTone:'file', backing:true};
 let st = {...DEF};
 let mode = 'scale', song = null, songWin = {min:1, max:4};
 let M = null, steps = [], cur = 0, curOn = 0, lastShape = -1, tabBy = [], prevCur = -1, tabX = 0;
@@ -265,7 +273,11 @@ function syncControls() {
   const r = $('#bpm');
   if (mode === 'song') { r.min = 25; r.max = 200; r.value = st.speed; $('#bpmOut').textContent = st.speed + '%'; $('#tempoLab').textContent = 'Speed'; }
   else { r.min = 40; r.max = 220; r.value = st.bpm; $('#bpmOut').textContent = st.bpm; $('#tempoLab').textContent = 'Tempo'; }
-  for (const k of ['sound','click','ghost']) $('#' + k).setAttribute('aria-pressed', st[k]);
+  for (const k of ['sound','click','ghost','backing']) $('#' + k).setAttribute('aria-pressed', st[k]);
+  const tones = Object.entries(TONES).map(([k, t]) => [k, t.name]);
+  if (mode === 'song') tones.unshift(['file', 'From the file']);
+  $('#tone').innerHTML = tones.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('#tone').value = mode === 'song' ? st.songTone : st.tone;
   $('#keys').innerHTML = mode === 'song'
     ? '<b>Space</b> play · <b>← →</b> bar · <b>↑ ↓</b> speed · click the tab to jump'
     : '<b>Space</b> play · <b>← →</b> shape · <b>↑ ↓</b> tempo · tap a note to hear it';
@@ -386,17 +398,17 @@ function loadScore(score, file) {
   const tracks = [];
   score.tracks.forEach((t, i) => {
     const sf = t.staves.find(x => x.tuning?.length && !x.isPercussion);
-    if (sf) tracks.push({name: t.name || `Track ${i + 1}`, staff: sf, capo: sf.capo || 0});
+    if (sf) tracks.push({name: t.name || `Track ${i + 1}`, staff: sf, capo: sf.capo || 0, index: i, program: t.playbackInfo.program});
   });
   if (!tracks.length) throw new Error('this file has no guitar or bass track with tab.');
   const last = score.masterBars.at(-1);
   song = {
     title: score.title || file.replace(/\.[^.]+$/, ''), artist: score.artist || '', file, tempo: score.tempo || 120,
-    tracks, ti: 0, secs: tempoSecs(score), bars: score.masterBars.map(mb => mb.start),
+    tracks, ti: 0, score, secs: tempoSecs(score), bars: score.masterBars.map(mb => mb.start),
     endTick: last.start + last.calculateDuration(), A: 1, B: score.masterBars.length,
   };
   song.barSet = new Set(song.bars);
-  stop();
+  stopAll();
   mode = 'song'; document.body.classList.add('song');
   $('#track').innerHTML = tracks.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const firstWithNotes = tracks.findIndex(t => t.staff.bars.some(b => b.voices.some(v => v.beats.some(x => x.notes.length))));
@@ -404,6 +416,8 @@ function loadScore(score, file) {
 }
 
 function selectTrack(k) {
+  if (song.ti !== k) { const old = song.tracks[song.ti]; song.score.tracks[old.index].playbackInfo.program = old.program; }
+  if (api && apiPlaying) api.stop();
   song.ti = k; $('#track').value = k;
   const tr = song.tracks[k], staff = tr.staff;
   OPEN = [...staff.tuning].reverse(); NS = OPEN.length;
@@ -432,6 +446,11 @@ function selectTrack(k) {
   $('#la').max = $('#lb').max = song.bars.length; $('#la').value = song.A; $('#lb').value = song.B;
   cur = loopRange()[0];
   afterSteps();
+  applySongTone(false);
+  if (!apiFailed && window.alphaTab) {
+    try { if (!api) makeApi(window.alphaTab); api.renderScore(song.score, [tr.index]); }
+    catch (e) { apiFailed = true; msg(`The song player could not start (${e?.message || e}). Playing the guitar part on its own.`, true); }
+  }
 }
 
 function loopRange() {
@@ -463,38 +482,75 @@ async function openDemo() {
 }
 
 // ---------- audio ----------
-let ac = null, master = null, playing = false, timer = 0, nextT = 0, nextI = 0, queue = [];
+// Our own sound: a plucked string (Karplus-Strong) through a small amp (drive, cabinet filter, delay),
+// plus a drum, bass and pad backing for the scales. Songs use alphaTab's synthesizer instead (below).
+let ac = null, master = null, gtrIn = null, shaper = null, cab = null, gtrOut = null, wet = null, backBus = null, noise = null;
+let playing = false, timer = 0, nextT = 0, nextI = 0, queue = [], beatN = 0, lastVoice = null;
 const bufs = new Map();
+const TONES = {
+  lead: {name: 'Lead (overdrive)', drive: 9, cut: 4200, out: 0.32, wet: 0.22, prog: 29},
+  heavy: {name: 'Heavy (distortion)', drive: 30, cut: 3600, out: 0.26, wet: 0.16, prog: 30},
+  clean: {name: 'Clean electric', drive: 0, cut: 6500, out: 0.7, wet: 0.14, prog: 27},
+  acoustic: {name: 'Acoustic', drive: 0, cut: 10000, out: 0.8, wet: 0, prog: 25},
+};
+const curTone = () => TONES[mode === 'song' && st.songTone !== 'file' ? st.songTone : st.tone] || TONES.lead;
 function ensureAudio() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = ac.createGain(); master.gain.value = 0.8;
     const comp = ac.createDynamicsCompressor();
     master.connect(comp).connect(ac.destination);
+    gtrIn = ac.createGain();
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
+    shaper = ac.createWaveShaper(); shaper.oversample = '4x';
+    cab = ac.createBiquadFilter(); cab.type = 'lowpass'; cab.Q.value = 0.8;
+    const mid = ac.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = 4; mid.Q.value = 0.8;
+    gtrOut = ac.createGain();
+    gtrIn.connect(hp).connect(shaper).connect(cab).connect(mid).connect(gtrOut).connect(master);
+    const dl = ac.createDelay(1), fb = ac.createGain(); dl.delayTime.value = 0.34; fb.gain.value = 0.3;
+    wet = ac.createGain();
+    gtrOut.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(master);
+    backBus = ac.createGain(); backBus.gain.value = 0.7; backBus.connect(master);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    applyTone();
   }
   if (ac.state === 'suspended') ac.resume().catch(() => {});
 }
+function applyTone() {
+  if (!ac) return;
+  const t = curTone();
+  if (t.drive) {
+    const n = 2048, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * t.drive) / Math.tanh(t.drive); }
+    shaper.curve = c;
+  } else shaper.curve = null;
+  cab.frequency.value = t.cut; gtrOut.gain.value = t.out; wet.gain.value = t.wet;
+}
 function pluckBuf(midi) {
-  if (bufs.has(midi)) return bufs.get(midi);
-  const sr = ac.sampleRate, n = Math.floor(sr * 2.2), buf = ac.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  const el = curTone() !== TONES.acoustic, key = midi + (el ? 'e' : 'a');
+  if (bufs.has(key)) return bufs.get(key);
+  const sr = ac.sampleRate, n = Math.floor(sr * (el ? 3 : 2.2)), buf = ac.createBuffer(1, n, sr), d = buf.getChannelData(0);
   const p = Math.max(2, Math.round(sr / (440 * 2 ** ((midi - 69) / 12))));
-  const ring = new Float32Array(p); let last = 0;
-  for (let i = 0; i < p; i++) { last = last * 0.4 + (Math.random() * 2 - 1) * 0.6; ring[i] = last; }
+  const ring = new Float32Array(p), damp = el ? 0.4996 : 0.4985; let last = 0;
+  for (let i = 0; i < p; i++) { last = last * (el ? 0.2 : 0.4) + (Math.random() * 2 - 1) * (el ? 0.8 : 0.6); ring[i] = last; }
   let idx = 0, mx = 0;
   for (let i = 0; i < n; i++) {
     const a = ring[idx], b = ring[(idx + 1) % p];
-    d[i] = a; ring[idx] = (a + b) * 0.4985; idx = (idx + 1) % p;
+    d[i] = a; ring[idx] = (a + b) * damp; idx = (idx + 1) % p;
     if (Math.abs(a) > mx) mx = Math.abs(a);
   }
   const g = 0.9 / (mx || 1), fade = Math.floor(sr * 0.3);
   for (let i = 0; i < n; i++) d[i] *= g * Math.min(1, i / 30) * Math.min(1, (n - i) / fade);
-  bufs.set(midi, buf); return buf;
+  bufs.set(key, buf); return buf;
 }
-function playNote(midi, t, dur = 0, vol = 0.5) {
+// mono: a lead line, so each note cuts the one before (keeps the distortion clean)
+function playNote(midi, t, dur = 0, vol = 0.5, mono = false) {
   if (!st.sound) return;
   const src = ac.createBufferSource(), gn = ac.createGain();
   src.buffer = pluckBuf(midi); gn.gain.value = vol;
-  src.connect(gn).connect(master); src.start(t);
+  src.connect(gn).connect(gtrIn); src.start(t);
+  if (mono) { lastVoice?.gain.setTargetAtTime(0, t, 0.015); lastVoice = gn; }
   if (dur) { gn.gain.setValueAtTime(vol, t + dur); gn.gain.linearRampToValueAtTime(0, t + dur + 0.08); src.stop(t + dur + 0.1); }
 }
 function playClick(t, acc) {
@@ -504,6 +560,62 @@ function playClick(t, acc) {
   gn.gain.exponentialRampToValueAtTime(acc ? 0.4 : 0.22, t + 0.002);
   gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
   o.connect(gn).connect(master); o.start(t); o.stop(t + 0.06);
+}
+function drum(kind, t) {
+  if (kind === 'k') {
+    const o = ac.createOscillator(), g2 = ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g2.gain.setValueAtTime(0.9, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(g2).connect(backBus); o.start(t); o.stop(t + 0.35);
+    return;
+  }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g2 = ac.createGain();
+  s.buffer = noise;
+  if (kind === 's') {
+    f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
+    g2.gain.setValueAtTime(0.55, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = 190;
+    og.gain.setValueAtTime(0.3, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(og).connect(backBus); o.start(t); o.stop(t + 0.12);
+  } else {
+    f.type = 'highpass'; f.frequency.value = 7000;
+    g2.gain.setValueAtTime(0.16, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  }
+  s.connect(f).connect(g2).connect(backBus); s.start(t, Math.random() * 0.5); s.stop(t + 0.25);
+}
+function synth(type, midi, t, dur, vol) {
+  const o = ac.createOscillator(), g2 = ac.createGain(), f = ac.createBiquadFilter();
+  o.type = type; o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  f.type = 'lowpass'; f.frequency.value = type === 'sawtooth' ? 700 : 2000;
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(vol, t + (type === 'triangle' ? 0.09 : 0.01));
+  g2.gain.setValueAtTime(vol, t + dur * 0.8);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f).connect(g2).connect(backBus); o.start(t); o.stop(t + dur + 0.02);
+}
+// one bar per chord, four-bar loops that suit each scale
+const PROGS = {
+  minor: [[0,'m'],[8,'M'],[10,'M'],[0,'m']], major: [[0,'M'],[7,'M'],[9,'m'],[5,'M']],
+  blues: [[0,'7'],[5,'7'],[0,'7'],[7,'7']], mixo: [[0,'M'],[10,'M'],[5,'M'],[0,'M']],
+  dorian: [[0,'m'],[5,'M'],[0,'m'],[5,'M']], harm: [[0,'m'],[8,'M'],[7,'M'],[7,'M']],
+};
+const progFor = () => PROGS[{blues:'blues', majblues:'blues', mixo:'mixo', dorian:'dorian', harm:'harm', majpent:'major', major:'major'}[st.scale] || 'minor'];
+function backingBeat(t) {
+  const bd = 60 / st.bpm, b = beatN % 4, [ro, q] = progFor()[Math.floor(beatN / 4) % 4];
+  beatN++;
+  if (!st.backing) return;
+  const root = (st.root + ro) % 12, bass = 28 + ((root - 4 + 12) % 12);
+  drum('h', t); drum('h', t + bd / 2);
+  if (b === 0 || b === 2) drum('k', t);
+  if (b === 2) drum('k', t + bd / 2);
+  if (b === 1 || b === 3) drum('s', t);
+  synth('sawtooth', bass, t, bd * 0.45, 0.22);
+  synth('sawtooth', b === 3 ? bass + 12 : bass, t + bd / 2, bd * 0.45, 0.2);
+  if (b === 0) {
+    const iv = q === 'm' ? [0, 3, 7] : q === '7' ? [0, 4, 7, 10] : [0, 4, 7];
+    for (const x of iv) synth('triangle', 52 + ((root - 4 + 12) % 12) + x, t, bd * 4 * 0.98, 0.035);
+  }
 }
 const stepDur = () => 60 / st.bpm / st.sub;
 // what comes after step i: [next index, seconds until it, tab x of the moment it starts]
@@ -521,7 +633,8 @@ function sched() {
   while (nextT < ac.currentTime + 0.12) {
     const s = steps[nextI], [ni, g, nx] = after(nextI);
     const vol = 0.5 / Math.sqrt(Math.max(1, s.ns.length));
-    for (const n of s.ns) if (!n.tie && !n.dead) playNote(n.midi, nextT, mode === 'song' ? Math.max(0.12, s.dur * 100 / st.speed) : 0, vol);
+    for (const n of s.ns) if (!n.tie && !n.dead) playNote(n.midi, nextT, mode === 'song' ? Math.max(0.12, s.dur * 100 / st.speed) : 0, vol, mode === 'scale');
+    if (mode === 'scale' && nextI % st.sub === 0) backingBeat(nextT);
     if (st.click) {
       if (mode === 'scale' ? nextI % st.sub === 0 : s.tick % 960 === 0)
         playClick(nextT, mode === 'scale' ? nextI % (4 * st.sub) === 0 : song.barSet.has(s.tick));
@@ -536,22 +649,89 @@ function restartSched() {
   if (mode === 'song') { const [i0, i1] = loopRange(); if (cur < i0 || cur > i1) nextI = i0; }
   nextT = ac.currentTime + 0.05;
 }
-function play() {
-  ensureAudio(); playing = true; restartSched(); sched();
-  clearInterval(timer); timer = setInterval(sched, 25);
-  $('#pi').innerHTML = '<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/>';
-  $('#play').setAttribute('aria-label', 'Pause');
+const PLAY_SVG = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>', PAUSE_SVG = '<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/>';
+function playIcon() {
+  const p = isPlaying();
+  $('#pi').innerHTML = p ? PAUSE_SVG : PLAY_SVG;
+  $('#play').setAttribute('aria-label', p ? 'Pause' : 'Play');
 }
-function stop() {
-  playing = false; clearInterval(timer); queue = [];
-  $('#pi').innerHTML = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';
-  $('#play').setAttribute('aria-label', 'Play');
+function play() {
+  ensureAudio(); playing = true; beatN = 0; restartSched(); sched();
+  clearInterval(timer); timer = setInterval(sched, 25);
+  playIcon();
+}
+function stop() { playing = false; clearInterval(timer); queue = []; playIcon(); }
+function stopAll() { stop(); if (api && apiPlaying) api.stop(); }
+function toggle() {
+  if (usingApi()) {
+    if (!api.isReadyForPlayback) { msg('The instrument sounds are still loading…'); return; }
+    api.playPause();
+    return;
+  }
+  playing ? stop() : play();
+}
+
+// ---------- whole-song playback: alphaTab's synthesizer plays every track of the file ----------
+const AT_BASE = 'https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/';
+let api = null, apiFailed = false, apiPlaying = false;
+const usingApi = () => mode === 'song' && !!api && !apiFailed;
+const isPlaying = () => usingApi() ? apiPlaying : playing;
+function makeApi(at) {
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText = 'position:absolute;left:-20000px;top:0;width:1000px;height:300px;overflow:hidden';
+  document.body.appendChild(host);
+  api = new at.AlphaTabApi(host, {
+    core: {scriptFile: AT_BASE + 'alphaTab.min.js', fontDirectory: AT_BASE + 'font/', logLevel: 'warning'},
+    player: {playerMode: 'EnabledSynthesizer', soundFont: AT_BASE + 'soundfont/sonivox.sf3', enableCursor: false, enableUserInteraction: false, scrollMode: 'Off'},
+  });
+  api.soundFontLoad.on(e => { if (e.total) msg(`Loading the instrument sounds… ${Math.round(e.loaded / e.total * 100)}%`); });
+  api.playerReady.on(() => { msg(''); applyMix(); });
+  api.midiLoaded.on(() => applyMix());
+  api.playerStateChanged.on(e => { apiPlaying = e.state === 1; playIcon(); });
+  api.playedBeatChanged.on(b => {
+    if (mode !== 'song') return;
+    const i = stepAt(b.absolutePlaybackStart);
+    if (i !== cur) { cur = i; curOn = now(); calcWin(); updateOverlay(); }
+  });
+  api.error.on(e => {
+    apiFailed = true; apiPlaying = false; playIcon();
+    msg(`The song player stopped (${e?.message || e}). Playing the guitar part on its own.`, true);
+  });
+}
+function stepAt(tick) {
+  let lo = 0, hi = steps.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (steps[m].tick <= tick) lo = m; else hi = m - 1; }
+  return lo;
+}
+function applyMix() {
+  if (!usingApi() || !song) return;
+  const all = song.score.tracks, sel = song.tracks[song.ti].index;
+  api.changeTrackMute(all.filter(t => t.index !== sel), !st.backing);
+  api.changeTrackMute([all[sel]], false);
+  api.masterVolume = st.sound ? 1 : 0;
+  api.metronomeVolume = st.click ? 1 : 0;
+  api.playbackSpeed = st.speed / 100;
+  applyRange();
+}
+function applyRange() {
+  if (!usingApi()) return;
+  const whole = song.A === 1 && song.B === song.bars.length;
+  api.playbackRange = whole ? null : {startTick: song.bars[song.A - 1], endTick: loopEndTick()};
+  api.isLooping = true;
+}
+// the sound of the track being practised: the file's own instrument, or a guitar tone picked here
+function applySongTone(reload) {
+  const tr = song.tracks[song.ti];
+  song.score.tracks[tr.index].playbackInfo.program = st.songTone === 'file' || !TONES[st.songTone] ? tr.program : TONES[st.songTone].prog;
+  if (reload && usingApi()) api.loadMidiForScore();
 }
 const now = () => performance.now() / 1000;
 function jump(i) {
   cur = Math.max(0, Math.min(steps.length - 1, i)); curOn = now();
   calcWin(); updateOverlay();
-  if (playing) restartSched();
+  if (usingApi()) api.tickPosition = steps[cur].tick;
+  else if (playing) restartSched();
 }
 
 // ---------- neck drawing ----------
@@ -754,7 +934,10 @@ function frame() {
   const t = now(), dt = Math.min(0.1, t - lastT); lastT = t;
   if (steps.length && W) {
     let x = steps[cur].x;
-    if (playing && ac) {
+    if (usingApi()) {
+      const nx = steps[cur + 1];
+      if (apiPlaying && nx) x += (nx.x - x) * Math.min(1, (t - curOn) / ((nx.t - steps[cur].t) * 100 / st.speed));
+    } else if (playing && ac) {
       const at = ac.currentTime;
       while (queue.length > 1 && queue[1].t <= at) queue.shift();
       const q = queue[0];
@@ -795,18 +978,24 @@ $('#view').onchange = e => { st.view = e.target.value; save(); snap(); };
 $('#bpm').oninput = e => {
   if (mode === 'song') { st.speed = +e.target.value; $('#bpmOut').textContent = st.speed + '%'; }
   else { st.bpm = +e.target.value; $('#bpmOut').textContent = st.bpm; }
+  if (usingApi()) api.playbackSpeed = st.speed / 100;
   updateText(); save(); snap();
 };
-for (const k of ['sound','click','ghost']) $('#' + k).onclick = () => { st[k] = !st[k]; $('#' + k).setAttribute('aria-pressed', st[k]); save(); snap(); };
+$('#tone').onchange = e => {
+  if (mode === 'song') { st.songTone = e.target.value; applySongTone(true); }
+  else st.tone = e.target.value;
+  applyTone(); save(); snap();
+};
+for (const k of ['sound','click','ghost','backing']) $('#' + k).onclick = () => { st[k] = !st[k]; $('#' + k).setAttribute('aria-pressed', st[k]); applyMix(); save(); snap(); };
 $('#pills').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   set('shape', b.dataset.k === 'all' ? 'all' : +b.dataset.k, b.dataset.k !== 'all' ? +b.dataset.k : steps[cur]?.shape);
 };
-$('#play').onclick = () => playing ? stop() : play();
+$('#play').onclick = toggle;
 $('#open').onclick = () => $('#file').click();
 $('#file').onchange = e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ''; };
 $("#demoBtn").onclick = openDemo;
-$('#back').onclick = () => { stop(); rebuild(null); };
+$('#back').onclick = () => { stopAll(); rebuild(null); };
 $('#track').onchange = e => { selectTrack(+e.target.value); };
 const loopInput = () => {
   const n = song.bars.length;
@@ -815,6 +1004,7 @@ const loopInput = () => {
   if (b < a) [a, b] = [b, a];
   song.A = a; song.B = b;
   const [i0, i1] = loopRange();
+  applyRange();
   if (cur < i0 || cur > i1) jump(i0); else if (playing) restartSched();
 };
 $('#la').onchange = loopInput; $('#lb').onchange = loopInput;
@@ -836,7 +1026,7 @@ function shiftShape(d) {
 }
 addEventListener('keydown', e => {
   if (e.target.closest('select,input') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.code === 'Space') { if (e.target.closest('button')) return; e.preventDefault(); playing ? stop() : play(); }
+  if (e.code === 'Space') { if (e.target.closest('button')) return; e.preventDefault(); toggle(); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); shiftShape(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); shiftShape(-1); }
   else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
