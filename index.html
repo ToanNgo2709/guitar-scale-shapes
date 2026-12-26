@@ -249,7 +249,8 @@ function buildModel() {
     let f0 = (root + SEMI[d] - 4 + 24) % 12;
     if (f0 < r0) f0 += 12;
     let notes = null;
-    for (const sh of [0, -12, 12]) {
+    // lowest place on the neck the whole shape fits, so the open and low frets get shapes too
+    for (const sh of [-12, 0, 12]) {
       const n = gen(f0 + sh);
       if (n.every(x => x.f >= 0 && x.f <= 22)) { notes = n; break; }
     }
@@ -274,7 +275,8 @@ function buildModel() {
 }
 
 function buildSteps() {
-  const list = st.shape === 'all' ? M.shapes : [M.shapes[Math.min(st.shape, M.shapes.length - 1)]];
+  // All: walk up the neck from the lowest shape
+  const list = st.shape === 'all' ? [...M.shapes].sort((a, b) => a.min - b.min) : [M.shapes[Math.min(st.shape, M.shapes.length - 1)]];
   steps = [];
   for (const sh of list) {
     const up = sh.notes, dn = [...up].reverse();
